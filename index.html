@@ -287,8 +287,7 @@
   <div id="overcard">
     <div id="overpaws"><span>🐾</span><span>🐾</span><span>🐾</span></div>
     <h1>此 局 结 束</h1>
-    <h2 id="overwhy">橘小满被围住了</h2>
-    <div id="overstats">
+    <h2 id="overwhy">橘小满被围住了</h2>    <div id="overstats">
       <div>撑了<b id="osT">0:00</b></div>
       <div>打倒<b id="osK">0</b></div>
       <div>打跑<b id="osB">0</b></div>
@@ -1522,20 +1521,21 @@ function gameOver(cause){
   var didTxt = '';
   if (state.kills) didTxt += '打倒了 ' + state.kills + ' 只丧尸';
   if (state.banditDown) didTxt += (didTxt ? '、' : '') + '打跑了 ' + state.banditDown + ' 个土匪';
-  document.getElementById('osTip').textContent = didTxt
+  var dreamTail = ' 别急，这只是猫做的一场噩梦——醒过来还在二楼床上。';
+  document.getElementById('osTip').textContent = (didTxt
     ? didTxt + '，已经够凶了。下次边打边跑，血少了就去猫碗喝奶、上猫窝趴一会儿。'
-    : '猫没有九条命，只有一条血。先学会跑，再学会咬——饿了就吃，伤了就睡。';
+    : '猫没有九条命，只有一条血。先学会跑，再学会咬——饿了就吃，伤了就睡。') + dreamTail;
   document.getElementById('over').classList.add('show');
 }
 
-// 再来一局：清干净所有敌人和状态，回到一楼客厅
+// 再来一局 = 从噩梦里醒来：清干净所有敌人和状态，在二楼床边睁眼
 function restartRun(){
   state.over = false; state.overT = 0;
   state.hp = state.hpMax; state.invuln = 0; state.hpFlash = 0; state.calmT = 0;
   state.beatT = 0;
   state.hits.length = 0;
   bubbles.length = 0;
-  state.satiety = 78; state.energy = 82; state.mood = 70;
+  state.satiety = 88; state.energy = 96; state.mood = 72;
   state.zombie = false; state.raid = false;
   state.zombieKnock = 0; state.zombieScare = 0;
   state.doorCrack = 0; state.doorShake = 0; state.doorBroken = false; state.doorBreakFx = 0;
@@ -1547,18 +1547,20 @@ function restartRun(){
   elZ.classList.remove('on'); elZ.innerHTML = '<i>🧟</i>生化危机<small>点击触发</small>';
   elT.classList.remove('on'); elT.innerHTML = '<i>🪓</i>土匪<small>点击触发</small>';
   elPanel.classList.remove('low');
-  cur = 'house1';
-  cat.x = maps.house1.spawn.x; cat.y = maps.house1.spawn.y; cat.dir = 'down';
+  // 醒在二楼床边（不是一楼客厅）：刚才那些都是梦里的事
+  cur = 'house2';
+  cat.x = 560; cat.y = 318; cat.dir = 'down';     // 床边地板上
   cat.moving = false;
-  cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps.house1.w - LW));
-  cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps.house1.h - LH));
-  state.fade = 1; state.fading = 0; state.fadeCb = null;
+  cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps.house2.w - LW));
+  cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps.house2.h - LH));
+  state.fade = 0; state.fading = 1; state.fadeCb = null;   // 从黑里淡入，像刚睁眼
   state.runStart = state.t;
   document.getElementById('over').classList.remove('show');
   setMapLabel(); setBars(); setFound();
   tension(0); musicMode('calm');
-  sfxDing(); sfxRelief(); sfxMeow(1.05);
-  toast('重新开始：橘小满抖了抖毛，站了起来。', 2600);
+  sfxBreath(); sfxPurr(); sfxMeow(1.05);
+  say('呼……');
+  toast('梦里被围住了，一身冷汗——其实我就在二楼床边睡着。醒了，毛还竖着。', 4200);
 }
 
 // ============================================================
