@@ -13,7 +13,7 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#241c14;
     font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
     color:var(--ink);user-select:none}
-  #stage{position:fixed;inset:0}
+  #stage{position:fixed;inset:0;touch-action:none}
   canvas{display:block;width:100%;height:100%}
 
   /* ---------- HUD ---------- */
@@ -81,10 +81,78 @@
   }
   @media (max-width:720px){ #zbtn{right:8px;padding:10px 12px;min-width:82px;font-size:12px} #zbtn i{font-size:19px}
     #tbtn{right:8px;padding:9px 10px;min-width:82px;font-size:12px;margin-top:96px} #tbtn i{font-size:17px} }
+  /* 手机：两颗按钮并排挪到顶部（避开摇杆与右下按钮），矮屏再缩小 */
+  body.touchmode #zbtn{top:68px;right:98px;transform:none;padding:8px 9px;min-width:74px;font-size:10.5px;
+    letter-spacing:1px;border-radius:13px}
+  body.touchmode #zbtn i{font-size:17px}
+  body.touchmode #zbtn small{font-size:8px}
+  body.touchmode #tbtn{top:68px;right:10px;transform:none;margin-top:0;padding:8px 9px;min-width:74px;
+    font-size:10.5px;letter-spacing:1px;border-radius:13px}
+  body.touchmode #tbtn i{font-size:15px}
+  body.touchmode #tbtn small{font-size:8px}
+  body.touchmode #zbtn:active,body.touchmode #tbtn:active{transform:scale(.94)}
+  @media (max-height:440px){
+    #zbtn,#tbtn,#where{font-size:10px}
+    .tb.big{width:58px;height:58px;font-size:15px}
+    .tb.small{width:40px;height:40px;font-size:12px}
+    #pad{gap:8px;bottom:12px;right:10px}
+    #stick{width:112px;height:112px;bottom:12px;left:12px}
+    #knob{width:48px;height:48px;margin:-24px 0 0 -24px}
+  }
 
   #keys{right:14px;bottom:16px;font-size:11.5px;color:#e3d3b8;text-align:right;line-height:1.7;
     text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:.9}
   #keys kbd{background:rgba(255,248,235,.9);color:#3a2d1e;border-radius:5px;padding:0 5px;font-family:inherit}
+
+  /* ---------- 触屏操控（手机） ---------- */
+  body.touchmode{-webkit-user-select:none;overscroll-behavior:none}
+  body.touchmode #keys{display:none}
+  #touch{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
+  body.touchmode #touch{display:block}
+  #stick{position:absolute;left:16px;bottom:16px;width:132px;height:132px;border-radius:50%;
+    pointer-events:auto;touch-action:none;
+    background:radial-gradient(circle at 50% 45%,rgba(255,246,228,.2),rgba(255,246,228,.06));
+    border:2px solid rgba(255,244,220,.4);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+  #stick:after{content:"";position:absolute;inset:22%;border-radius:50%;
+    border:1px dashed rgba(255,244,220,.28)}
+  #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+    background:linear-gradient(180deg,#fff8e8,#eedbb8);
+    box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 #fff}
+  #pad{position:absolute;right:12px;bottom:14px;display:flex;flex-direction:column;gap:10px;
+    align-items:flex-end;pointer-events:none}
+  #pad .row{display:flex;gap:10px;align-items:flex-end}
+  .tb{border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:auto;
+    touch-action:none;color:#4a3722;font-weight:700;background:rgba(255,246,228,.88);
+    border:2px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(0,0,0,.3);
+    user-select:none;transition:transform .08s,background .12s}
+  .tb.small{width:46px;height:46px;font-size:14px}
+  .tb.big{width:68px;height:68px;font-size:17px;letter-spacing:1px}
+  .tb.press{transform:scale(.9);background:rgba(232,145,60,.94);color:#fff8ec}
+  #tline{display:none;width:100%;justify-content:center;margin-top:10px;font-size:12.5px;color:#6a5540}
+  body.touchmode #tline{display:flex}
+  body.touchmode #card .kbdline{display:none}
+  #rot{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:6;display:none;
+    background:rgba(38,27,16,.86);color:#f7ead2;border-radius:999px;padding:8px 16px;font-size:12.5px;
+    white-space:nowrap;pointer-events:none}
+  body.touchmode #rot{display:block}
+  @media (orientation:landscape){ body.touchmode #rot{display:none} }
+  /* 竖屏：按钮挪到右下按钮组上方，别压 HUD 和提示条 */
+  @media (orientation:portrait){
+    body.touchmode #zbtn{top:auto;bottom:236px;right:12px}
+    body.touchmode #tbtn{top:auto;bottom:160px;right:12px}
+    body.touchmode #rot{bottom:320px}
+  }
+  /* 手机横屏（屏幕很矮）：把开场卡片压扁，别溢出 */
+  @media (max-height:440px){
+    #card{padding:14px 18px 14px;width:min(620px,94vw)}
+    #card h1{font-size:19px;letter-spacing:3px}
+    #card h2{margin-bottom:8px;font-size:10.5px}
+    #card p{font-size:11.5px;line-height:1.55;margin:4px 0}
+    #paw{display:none}
+    #start{margin-top:10px;padding:9px 26px;font-size:13px}
+    #tline{font-size:11.5px;margin-top:8px}
+    #panel{width:150px;padding:8px 10px 6px}
+  }
 
   /* ---------- 开场 / 结束 ---------- */
   #veil{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
@@ -140,6 +208,16 @@
   <div><kbd>E</kbd> 互动 · <kbd>A</kbd> 挥爪打丧尸/土匪 · <kbd>空格</kbd> 喵 · <kbd>M</kbd> 音乐</div>
 </div>
 
+<!-- 手机触屏控件：左下摇杆走路，右下四颗按钮 -->
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="pad">
+    <div class="row"><div class="tb small" id="tMeow">喵</div><div class="tb small" id="tMusic">♪</div></div>
+    <div class="row"><div class="tb big" id="tClaw">爪</div><div class="tb big" id="tAct">互动</div></div>
+  </div>
+</div>
+<div id="rot">↻ 把手机横过来，画面更大</div>
+
 <div id="veil">
   <div id="card">
     <div id="paw">🐾</div>
@@ -152,6 +230,7 @@
       <span><b>A</b> 挥爪</span>
       <span><b>空格</b> 喵</span>
     </div>
+    <div id="tline">手机：左下摇杆走路，右下「互动」「爪」；按住「互动」爬猫爬架</div>
     <button id="start">开 始 探 险</button>
   </div>
 </div>
@@ -1807,6 +1886,95 @@ window.addEventListener('keydown', function(e){
 window.addEventListener('keyup', function(e){ keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', function(){ keys = {}; });
 
+// ============================================================
+// 7b. 手机触屏操控：左摇杆走路 + 右下四颗按钮
+// ============================================================
+var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+var touchAxis = { x: 0, y: 0 };
+if (isTouch){
+  document.body.classList.add('touchmode');
+  var hk = document.querySelector('#hint kbd');
+  if (hk) hk.textContent = '互动';
+}
+
+(function(){
+  var stick = document.getElementById('stick'), knob = document.getElementById('knob');
+  if (!stick || !knob) return;
+  var pid = null, cx = 0, cy = 0, MAXR = 44;
+
+  function setKnob(x, y){
+    knob.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+  function fromEvent(e){
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var d = Math.hypot(dx, dy);
+    if (d > MAXR){ dx = dx / d * MAXR; dy = dy / d * MAXR; }
+    setKnob(dx, dy);
+    var nx = dx / MAXR, ny = dy / MAXR;
+    touchAxis.x = Math.abs(nx) < 0.16 ? 0 : nx;
+    touchAxis.y = Math.abs(ny) < 0.16 ? 0 : ny;
+  }
+  function down(e){
+    if (pid !== null) return;
+    pid = e.pointerId;
+    var r = stick.getBoundingClientRect();
+    cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+    try{ stick.setPointerCapture(pid); }catch(err){}
+    audioInit();
+    fromEvent(e);
+    e.preventDefault();
+  }
+  function move(e){ if (e.pointerId !== pid) return; fromEvent(e); e.preventDefault(); }
+  function up(e){
+    if (e.pointerId !== pid) return;
+    pid = null; touchAxis.x = 0; touchAxis.y = 0; setKnob(0, 0);
+  }
+  stick.addEventListener('pointerdown', down);
+  stick.addEventListener('pointermove', move);
+  stick.addEventListener('pointerup', up);
+  stick.addEventListener('pointercancel', up);
+  stick.addEventListener('pointerleave', up);
+})();
+
+function bindPad(id, onDown, onUp){
+  var el = document.getElementById(id);
+  if (!el) return;
+  function down(e){
+    audioInit();
+    el.classList.add('press');
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    if (onDown) onDown();
+    e.preventDefault();
+  }
+  function up(){ el.classList.remove('press'); if (onUp) onUp(); }
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+bindPad('tAct', function(){
+  if (!state.started) return;
+  if (state.climb > 0){            // 已经挂在猫爬架上：继续往上爬，只有到顶再按才跳下
+    keys['e'] = true;
+    if (state.climb >= 1) interact();
+    return;
+  }
+  interact();                      // 按一下 = 闻 / 按 / 在爬架处起爬
+  keys['e'] = true;                // 按住时 update 里会一路往上
+}, function(){ keys['e'] = false; });
+bindPad('tClaw', function(){ if (state.started) catSwing(); });
+bindPad('tMeow', function(){
+  if (!state.started) return;
+  if (Math.random() < 0.45) sfxTrill(); else sfxMeow(rnd(0.9, 1.15));
+  say('喵～'); state.mood = Math.min(100, state.mood + 1);
+});
+bindPad('tMusic', function(){
+  if (!state.started) return;
+  var on = musicToggle();
+  sfxClick();
+  toast(on ? '背景音乐：开' : '背景音乐：关');
+});
+
 document.getElementById('start').addEventListener('click', function(){
   audioInit();
   sfxClick();
@@ -1814,7 +1982,7 @@ document.getElementById('start').addEventListener('click', function(){
   document.getElementById('veil').classList.add('hide');
   state.started = true;
   sfxMeow(1.05);
-  setTimeout(function(){ toast('先用 WASD 走两步，靠近东西按 E。', 4200); }, 700);
+  setTimeout(function(){ toast(isTouch ? '用左下摇杆走两步，靠近东西点「互动」。' : '先用 WASD 走两步，靠近东西按 E。', 4200); }, 700);
 });
 
 // —— 生化危机 / 重置 ——
@@ -1915,13 +2083,17 @@ function update(dt){
   if (state.hop > 0) state.hop = Math.max(0, state.hop - dt);
   if (state.swing > 0) state.swing = Math.max(0, state.swing - dt);
 
-  // 移动
+  // 移动（键盘 + 手机摇杆）
   var sp = (keys['shift'] ? 236 : 146);
   var dx = 0, dy = 0;
   if (keys['arrowleft'] || (keys['a'] && !state.zombie)) dx -= 1;
   if (keys['d'] || keys['arrowright']) dx += 1;
   if (keys['w'] || keys['arrowup']) dy -= 1;
   if (keys['s'] || keys['arrowdown']) dy += 1;
+  if (touchAxis.x || touchAxis.y){
+    dx += touchAxis.x * 1.2; dy += touchAxis.y * 1.2;
+    if (Math.hypot(touchAxis.x, touchAxis.y) > 0.86) sp = 236;   // 摇杆推到底 = 小跑
+  }
   var len = Math.hypot(dx, dy);
   cat.moving = len > 0 && state.started && !(state.climb > 0);
   if (cat.moving && !state.inBox){
@@ -2342,7 +2514,7 @@ function update(dt){
   // 提示条
   if (state.climb > 0 && state.started){
     elHint.classList.add('on');
-    if (state.climb >= 1) elHintTxt.textContent = '到顶了，按 E 跳下来';
+    if (state.climb >= 1) elHintTxt.textContent = isTouch ? '到顶了，点「互动」跳下来' : '到顶了，按 E 跳下来';
     else if (keys['e']) elHintTxt.textContent = '正往上爬…（到顶松开）';
     else elHintTxt.textContent = '按住 E 继续往上爬';
   } else {
