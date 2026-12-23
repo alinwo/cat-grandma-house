@@ -4833,7 +4833,7 @@ function v3floors(m){
 function v3spec(o){
   var x = o.x, y = o.y, w = o.w, h = o.h, out = [], i;
   function B(a, b, c, d, z0, z1, col, det, al){
-    out.push({ x0: x + a, y0: y + b, x1: x + c, y1: y + d, z0: z0, z1: z1,
+    out.push({ x0: x + a, y0: y + b, x1: x + c, y1: y + d, z0: z0, z1: z1, k: o.kind,
       col: col, det: det || null, a: al == null ? 1 : al });
   }
   switch (o.kind){
@@ -4851,6 +4851,7 @@ function v3spec(o){
       break;
     case 'tvset':
       B(0, 0, w, h, 0, 40, '#6f5236');
+      B(6, 0, w - 6, h, 10, 13, '#5b4030');                            // 柜面分割线
       B(20, 10, w - 20, h - 8, 40, 118, '#2b3236', 'tv');
       break;
     case 'wardrobe':
@@ -4892,6 +4893,7 @@ function v3spec(o){
       break;
     case 'fridge':
       B(0, 0, w, h, 0, 132, '#eef2f2');
+      B(2, 0, w - 2, h, 76, 79, '#d5dde0');                            // 上冷冻门 / 下冷藏门的分缝
       B(w - 12, 40, w - 6, 60, 70, 96, '#c9d3d6');
       break;
     case 'stove':
@@ -4914,7 +4916,11 @@ function v3spec(o){
       for (i = 0; i < 6; i++) B(2, h * i / 6, w - 2, h * (i + 1) / 6, 0, Math.max(2, 14 - i * 2), i % 2 ? '#b3895c' : '#c8a175');
       break;
     case 'shoe':
-      B(0, 0, w, h, 0, 58, '#8a6440');
+      B(0, 0, w, h, 0, 8, '#5c4029');                                  // 踢脚底座
+      B(1, 1, w - 1, h - 1, 8, 58, '#8a6440');                         // 柜体
+      B(w / 2 - 2.5, 1, w / 2 + 2.5, h - 1, 8, 58, '#6b4a2f');         // 双门中缝
+      B(w / 2 - 13, 9, w / 2 - 6, 15, 46, 51, '#e8d3a2');              // 左把手
+      B(w / 2 + 6, 9, w / 2 + 13, 15, 46, 51, '#e8d3a2');              // 右把手
       break;
     case 'foodbag':
       B(0, 0, w, h, 0, 54, '#e8804a');
@@ -5346,7 +5352,7 @@ var GLX = (function(){
   // 渲染分辨率随视口走，再乘一个超采样系数（相当于 SSAA 抗锯齿，边缘不再锯齿）
   var IS_MOB = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '');
   var SS_MIN = IS_MOB ? 1.0 : 1.3, PIX_CAP = IS_MOB ? 1.15e6 : 2.4e6;
-  var progS = null, progD = null, progB = null, progBl = null, progC = null, progK = null, progV = null;
+  var progS = null, progD = null, progB = null, progBl = null, progC = null, progK = null, progV = null, progR = null;
   var fbS = null, texS = null, depS = null, hdr = true;
   var fbSh = null, texSh = null, texShC = null, SHM = 1024;
   var blA = null, blB = null, texBlA = null, texBlB = null, bW = 1, bH = 1;
@@ -5574,14 +5580,31 @@ var GLX = (function(){
     '  s += (texture(uTex, vUV + uDir * 1.3846).rgb + texture(uTex, vUV - uDir * 1.3846).rgb) * 0.3162162;',
     '  s += (texture(uTex, vUV + uDir * 3.2308).rgb + texture(uTex, vUV - uDir * 3.2308).rgb) * 0.0702702;',
     '  o = vec4(s, 1.0); }'].join('\n');
+  // 光柱（丁达尔）：从亮源往四周拉丝，室内就是窗光的光束
+  var FS_RAY = '#version 300 es\nprecision highp float;\n' + [
+    'in vec2 vUV; uniform sampler2D uTex; uniform vec2 uC; uniform float uStep; out vec4 o;',
+    'void main(){',
+    '  vec2 d = uC - vUV;',
+    '  vec3 s = vec3(0.0); float w = 0.0;',
+    '  for (int i = 0; i < 12; i++){',
+    '    float t = float(i) * uStep;',
+    '    float k = 1.0 - float(i) / 13.0;',
+    '    s += texture(uTex, vUV + d * t).rgb * k; w += k;',
+    '  }',
+    '  o = vec4(s / w, 1.0); }'].join('\n');
   var FS_COMP = '#version 300 es\nprecision highp float;\n' + [
-    'in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK;',
-    'uniform float uExpo; out vec4 o;',
+    'in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform sampler2D uRay;',
+    'uniform float uBloomK; uniform float uRayK; uniform float uVig; uniform float uExpo; out vec4 o;',
     'vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }',
     'void main(){',
-    '  vec3 c = texture(uScene, vUV).rgb + texture(uBloom, vUV).rgb * uBloomK;',
+    '  vec3 c = texture(uScene, vUV).rgb + texture(uBloom, vUV).rgb * uBloomK + texture(uRay, vUV).rgb * uRayK;',
     '  c = aces(c * uExpo);',
-    '  o = vec4(pow(c, vec3(0.62)), 1.0); }'].join('\n');
+    '  c = pow(c, vec3(0.62));',
+    '  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+    '  c = mix(c * vec3(0.95, 0.99, 1.05), c * vec3(1.03, 1.0, 0.95), smoothstep(0.12, 0.72, lum));',
+    '  vec2 q = (vUV - 0.5) * vec2(1.12, 1.0);',                     // 暗角，让画面中间更聚焦
+    '  c *= clamp(1.0 - uVig * dot(q, q) * 1.45, 0.45, 1.0);',
+    '  o = vec4(c, 1.0); }'].join('\n');
   var FS_DV = '#version 300 es\nprecision highp float;\n' + [
     'in vec2 vUV; uniform sampler2D uTex; uniform vec2 uScale; out vec4 o;',
     'void main(){ float d = texture(uTex, vUV * uScale).r; float v = clamp((d - 0.28) * 1.6, 0.0, 1.0);',
@@ -5653,6 +5676,7 @@ var GLX = (function(){
       progB = prog(VS_QUAD, FS_BRIGHT);
       progBl = prog(VS_QUAD, FS_BLUR);
       progC = prog(VS_QUAD, FS_COMP);
+      progR = prog(VS_QUAD, FS_RAY);
       progK = prog(VS_QUAD, FS_SKY);
       progV = prog(VS_QUAD, FS_DV);
     } catch (e){ console.error('[GLX]', e.message); dead = true; return false; }
@@ -5764,6 +5788,26 @@ var GLX = (function(){
         arr.push(pt[0], pt[1], pt[2], n[0], n[1], n[2], col[0], col[1], col[2], mat, pt[3], pt[4]);
       }
     }
+    function tri(p0, p1, p2, n, col, mat){
+      var ps = [p0, p1, p2];
+      for (var q2 = 0; q2 < 3; q2++){
+        var pt2 = ps[q2];
+        arr.push(pt2[0], pt2[1], pt2[2], n[0], n[1], n[2], col[0], col[1], col[2], mat, pt2[3], pt2[4]);
+      }
+    }
+    // 圆柱：桌腿、椅腿、猫爬架立柱这类细长件用多边形柱，比方块像真家具
+    function cylp(cx, cy, r, z0, z1, col, mat, seg){
+      seg = seg || 10;
+      for (var k = 0; k < seg; k++){
+        var t0 = k / seg * Math.PI * 2, t1 = (k + 1) / seg * Math.PI * 2;
+        var ax = cx + Math.cos(t0) * r, ay = cy + Math.sin(t0) * r;
+        var bx = cx + Math.cos(t1) * r, by = cy + Math.sin(t1) * r;
+        var nx = Math.cos((t0 + t1) * 0.5), ny = Math.sin((t0 + t1) * 0.5);
+        quad([ax, ay, z0, ax, z0], [bx, by, z0, bx, z0], [bx, by, z1, bx, z1], [ax, ay, z1, ax, z1], [nx, ny, 0], col, mat);
+        tri([cx, cy, z1, cx, cy], [ax, ay, z1, ax, ay], [bx, by, z1, bx, by], [0, 0, 1], col, mat);
+        if (z0 > 0.5) tri([cx, cy, z0, cx, cy], [bx, by, z0, bx, by], [ax, ay, z0, ax, ay], [0, 0, -1], col, mat);
+      }
+    }
     // 地面（UV 直接用世界坐标，材质纹理按真实尺度铺）
     list = v3floors(m);
     for (i = 0; i < list.length; i++){
@@ -5802,10 +5846,20 @@ var GLX = (function(){
       else if (m.floor === 'grass' && (b.z1 >= 170)) mat = 7;
       var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1, z0 = b.z0, z1 = b.z1;
       if (b.det === 'tv') tvb = { x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1 };
+      // 细长小截面（桌腿 / 椅腿 / 猫爬架立柱 / 把手）改用多边形柱
+      var lwd = x1 - x0, lht = y1 - y0;
+      if (mat !== 6 && lwd <= 22 && lht <= 22 && (z1 - z0) >= 10){
+        cylp((x0 + x1) / 2, (y0 + y1) / 2, Math.min(lwd, lht) * 0.5, z0, z1, col, mat);
+        continue;
+      }
       // 家具顶边做 45° 倒角（墙不做）：箱子不再是死方块，边缘会吃到一道光
       var br = 0, zt = z1;
+      // 软家具（沙发/床/猫窝/摇椅）圆角更大，看起来是软的
+      var softk = (b.k === 'sofa' || b.k === 'bed' || b.k === 'catbed' || b.k === 'rockingchair');
       if (mat !== 6 && z1 - z0 > 6){
-        br = Math.min(4.6, Math.min(x1 - x0, y1 - y0) * 0.22, (z1 - z0) * 0.22);
+        br = Math.min(softk ? 7.6 : 4.6,
+                      Math.min(x1 - x0, y1 - y0) * (softk ? 0.42 : 0.22),
+                      (z1 - z0) * (softk ? 0.34 : 0.22));
         if (br < 1.2) br = 0;
       }
       if (br > 0) zt = z1 - br;
@@ -6338,6 +6392,28 @@ var GLX = (function(){
     gl.bindTexture(gl.TEXTURE_2D, texBlB);
     gl.uniform2f(progBl.u.uDir, 0, 2.6 / bH);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // 4.5) 光柱：从亮源（室内=窗口、户外=太阳）径向拉丝，做出丁达尔光束
+    var rayK = 0, rcx = 0.5, rcy = 0.80;
+    if (indoor){
+      var pj = v3p(m.w / 2, m.h / 2, V3.wallH - 34);
+      if (pj){ rcx = pj[0] / LW; rcy = 1 - pj[1] / LH; rayK = 0.15; }
+    } else {
+      rcx = 0.5 + Math.cos(Math.atan2(sunDir[1], sunDir[0]) - state.yaw) * 0.55;
+      rcy = 0.80; rayK = 0.12;
+    }
+    if (!(rcx > -0.3 && rcx < 1.3 && rcy > -0.3 && rcy < 1.3)) rayK = 0;
+    if (!progR) rayK = 0;
+    if (rayK > 0){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, blB);
+      gl.viewport(0, 0, bW, bH);
+      gl.useProgram(progR.p);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texBlA);
+      gl.uniform1i(progR.u.uTex, 0);
+      gl.uniform2f(progR.u.uC, rcx, rcy);
+      gl.uniform1f(progR.u.uStep, 0.050);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
 
     // 5) 合成到屏幕
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -6365,6 +6441,11 @@ var GLX = (function(){
     gl.bindTexture(gl.TEXTURE_2D, texBlA);
     gl.uniform1i(progC.u.uBloom, 1);
     gl.uniform1f(progC.u.uBloomK, indoor ? 0.22 : 0.20);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, rayK > 0 ? texBlB : whiteTex);
+    gl.uniform1i(progC.u.uRay, 2);
+    gl.uniform1f(progC.u.uRayK, rayK);
+    gl.uniform1f(progC.u.uVig, indoor ? 0.34 : 0.26);
     gl.uniform1f(progC.u.uExpo, indoor ? 1.0 : 0.92);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
@@ -6790,6 +6871,12 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
+
+
+
+
 
 
 
