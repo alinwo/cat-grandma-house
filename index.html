@@ -3759,7 +3759,7 @@ function drawObject(g, o, t){
         g.beginPath(); g.arc(kx - o.w * 0.012, ky - o.w * 0.014, Math.max(1, o.w * 0.017), 0, 7); g.fill();
         // 门槛（贴地的深色木条）
         g.fillStyle = '#553420';
-        rr(g, o.x - cw * 0.6, o.y + o.h, o.w + cw * 1.2, Math.max(3, o.h * 0.03), 1.5); g.fill();
+        rr(g, o.x - cw * 0.6, o.y + o.h - Math.max(3, o.h * 0.03), o.w + cw * 1.2, Math.max(3, o.h * 0.03), 1.5); g.fill();
         drawCracks(g, o.x + cw * 0.3, o.y + cw * 0.3, o.w - cw * 0.6, o.h - cw * 0.6, state.doorCrack);
         g.restore();
       }
@@ -6019,13 +6019,13 @@ var GLX = (function(){
     zombie:  { w: 92,  up: 108, dn: 30 },
     bandit:  { w: 104, up: 116, dn: 30 },
     dog:     { w: 124, up: 100, dn: 44 },
-    grandma: { w: 100, up: 126, dn: 24 },
+    grandma: { w: 140, up: 126, dn: 26 },
     bigtree: { w: 360, up: 480, dn: 24 },
     ncat:    { w: 84,  up: 90,  dn: 12 },
     nuncle:  { w: 96,  up: 130, dn: 12 },
     nkid:    { w: 84,  up: 108, dn: 12 },
     window:  { w: 0,   up: 0,   dn: 8,  extraUp: 96 },
-    door:    { w: 0,   up: 0,   dn: 16, extraUp: 34 },
+    door:    { w: 0,   up: 0,   dn: 40, extraUp: 70 },
     laundry: { w: 0,   up: 0,   dn: 24, extraUp: 96 },
     bamboo:  { w: 0,   up: 0,   dn: 14, extraUp: 96 },
     flowers: { w: 0,   up: 0,   dn: 14, extraUp: 90 },
@@ -6042,7 +6042,7 @@ var GLX = (function(){
     if (k === 'dog'){ w = (o.w || 96) + 96; up = (o.h || 70) + 66; dn = 46; cx = o.x + (o.w || 96) / 2; }
     var gy;
     if (k === 'zombie' || k === 'bandit') gy = o.y + 26;
-    else gy = o.y + (o.h || 0) + 4;
+    else gy = o.y + (o.h || 0) + (k === 'door' ? 0 : 4);   // 门要正好踩在地上，别悬空 4
     var half = w / 2;
     return { x0: cx - half, gy: gy, w: w, h: up, dn: dn, cx: cx };
   }
@@ -6958,6 +6958,8 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
 
 
 
