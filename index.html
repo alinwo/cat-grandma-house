@@ -1015,7 +1015,7 @@ maps.house1 = {
     O({ id: 'yarn', name: '毛线球', kind: 'yarn', x: 424, y: 430, w: 30, h: 30, act: 'yarn', reach: 92 }),
     O({ id: 'rug', name: '地毯', kind: 'rug', x: 356, y: 372, w: 232, h: 150, flat: true, base: 371 }),
     O({ id: 'window1', name: '窗户', kind: 'window', x: 150, y: 26, w: 140, h: 16, act: 'window1', reach: 120, base: 40 }),
-    O({ id: 'doorOut', name: '大门', kind: 'door', x: 14, y: 372, w: 30, h: 128, act: 'doorOut', reach: 120, base: 500 }),
+    O({ id: 'doorOut', name: '大门', kind: 'door', x: 12, y: 362, w: 56, h: 138, act: 'doorOut', reach: 130, base: 500 }),
     O({ id: 'rocking', name: '摇椅', kind: 'rockingchair', x: 470, y: 206, w: 150, h: 78, solid: true, base: 288 }),
     O({ id: 'grandma', name: '奶奶', kind: 'grandma', x: 500, y: 330, w: 58, h: 80, act: 'grandma', solid: true, base: 412 }),
     O({ id: 'wardrobe', name: '衣柜', kind: 'wardrobe', x: 616, y: 30, w: 96, h: 80, solid: true, act: 'wardrobe', base: 110 }),
@@ -1070,7 +1070,7 @@ maps.yard = {
   walls: [
     { x: 0, y: 0, w: 590, h: 170 },       // 房子外墙（左段）
     { x: 704, y: 0, w: 696, h: 170 },     // 房子外墙（右段）
-    { x: 590, y: 0, w: 114, h: 96 },      // 门洞上方的墙
+    { x: 590, y: 0, w: 114, h: 170 },     // 门口上方的墙（补齐到与外墙同高，不留天窗）
     { x: 0, y: 0, w: 30, h: 1120 },
     { x: 1370, y: 0, w: 30, h: 1120 },
     { x: 0, y: 870, w: 556, h: 30 },      // 院墙（左段）
@@ -1084,10 +1084,11 @@ maps.yard = {
   ],
   objects: [
     O({ id: 'doorIn', name: '家门', kind: 'yardmat', x: 600, y: 176, w: 96, h: 40, act: 'doorIn', reach: 120, base: 218 }),
+    O({ id: 'frontDoor', name: '家门', kind: 'door', x: 588, y: 34, w: 118, h: 136, base: 170 }),
     O({ id: 'doghouse', name: '狗窝', kind: 'doghouse', x: 772, y: 210, w: 132, h: 96, solid: true, base: 306 }),
     O({ id: 'dog', name: '看门狗', kind: 'dog', x: 800, y: 320, w: 96, h: 70, act: 'dog', solid: true, base: 386 }),
     O({ id: 'bigtree', name: '大树', kind: 'bigtree', x: 1090, y: 300, w: 190, h: 230, act: 'bigtree', base: 520 }),
-    O({ id: 'vat', name: '水缸', kind: 'vat', x: 356, y: 404, w: 108, h: 108, solid: true, act: 'vat', base: 512 }),
+    O({ id: 'vat', name: '水缸', kind: 'vat', x: 366, y: 414, w: 88, h: 88, solid: true, act: 'vat', base: 502 }),
     O({ id: 'flowers', name: '花圃', kind: 'flowers', x: 170, y: 306, w: 150, h: 90, act: 'flowers', base: 396 }),
     O({ id: 'laundry', name: '晾衣绳', kind: 'laundry', x: 200, y: 636, w: 420, h: 26, act: 'laundry', base: 700 }),
     O({ id: 'well', name: '石桌', kind: 'stone', x: 960, y: 640, w: 120, h: 90, solid: true, act: 'stone', base: 730 }),
@@ -3306,75 +3307,110 @@ function drawWalls(){
 // 10. 绘制：家具 / 物件
 // ============================================================
 // 奶奶的身子（站姿；倒地时整体旋转复用同一套画法）
+// 奶奶（软软的老太太）：细一点、头小一点，颜色用渐变做出体积
 function grandmaBody(g, o, t, shadow){
   var gx = o.x + o.w / 2, gy = o.y + o.h / 2;
-  var gsw = o.moving ? Math.sin(t * 7) * 4.2 : 0;
+  var gsw = o.moving ? Math.sin(t * 7) * 4.0 : 0;
   var gbob = o.moving ? Math.abs(Math.sin(t * 7)) * 1.8 : Math.sin(t * 1.6) * 0.8;
   g.save();
   g.translate(0, -gbob);
   if (shadow !== false){
-    g.fillStyle = 'rgba(50,34,16,.18)';
-    g.beginPath(); g.ellipse(gx, o.y + o.h + 2, 25, 8, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(60,42,22,.16)';
+    g.beginPath(); g.ellipse(gx, o.y + o.h + 3, 26, 8, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(40,26,12,.22)';
+    g.beginPath(); g.ellipse(gx, o.y + o.h + 2, 17, 4.6, 0, 0, 7); g.fill();
   }
   // 腿
-  g.strokeStyle = '#6b5a70'; g.lineWidth = 8; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(gx - 7, gy + 6); g.lineTo(gx - 7 + gsw, gy + 37); g.stroke();
-  g.beginPath(); g.moveTo(gx + 7, gy + 6); g.lineTo(gx + 7 - gsw, gy + 37); g.stroke();
-  // 鞋
+  g.strokeStyle = '#6a5772'; g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(gx - 6.5, gy + 10); g.lineTo(gx - 6.5 + gsw, gy + 34); g.stroke();
+  g.beginPath(); g.moveTo(gx + 6.5, gy + 10); g.lineTo(gx + 6.5 - gsw, gy + 34); g.stroke();
+  // 布鞋
   g.fillStyle = '#5b4a3a';
-  g.beginPath(); g.ellipse(gx - 7 + gsw, gy + 38, 5.4, 3.4, 0, 0, 7); g.fill();
-  g.beginPath(); g.ellipse(gx + 7 - gsw, gy + 38, 5.4, 3.4, 0, 0, 7); g.fill();
-  // 毛衣 / 裙子
-  g.fillStyle = '#b56b8f';
+  g.beginPath(); g.ellipse(gx - 6.5 + gsw, gy + 35.5, 5, 3.2, -0.1, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(gx + 6.5 - gsw, gy + 35.5, 5, 3.2, 0.1, 0, 7); g.fill();
+  // 裙子（下摆比腰宽，显瘦）
+  var gskirt = g.createLinearGradient(gx - 19, 0, gx + 19, 0);
+  gskirt.addColorStop(0, '#c17c9e'); gskirt.addColorStop(0.55, '#b06388'); gskirt.addColorStop(1, '#8e4c6c');
+  g.fillStyle = gskirt;
   g.beginPath();
-  g.moveTo(gx - 20, gy + 18); g.lineTo(gx - 14, gy - 6);
-  g.lineTo(gx + 14, gy - 6); g.lineTo(gx + 20, gy + 18);
+  g.moveTo(gx - 14, gy - 4); g.lineTo(gx + 14, gy - 4);
+  g.lineTo(gx + 19, gy + 15); g.lineTo(gx - 19, gy + 15);
   g.closePath(); g.fill();
-  g.fillStyle = '#a35c7d';
-  rr(g, gx - 15, gy - 8, 30, 16, 8); g.fill();
+  // 毛衣：肩窄、腰收
+  var gsw2 = g.createLinearGradient(gx - 16, 0, gx + 16, 0);
+  gsw2.addColorStop(0, '#c883a6'); gsw2.addColorStop(0.55, '#b56b8f'); gsw2.addColorStop(1, '#93547a');
+  g.fillStyle = gsw2;
+  rr(g, gx - 16, gy - 25, 32, 23, 9); g.fill();
+  // 领口
+  g.fillStyle = 'rgba(60,30,45,.18)';
+  rr(g, gx - 7, gy - 26, 14, 5, 2.5); g.fill();
   // 袖子 + 手
-  g.strokeStyle = '#b56b8f'; g.lineWidth = 9;
-  g.beginPath(); g.moveTo(gx - 12, gy - 4); g.lineTo(gx - 21, gy + 11); g.stroke();
-  g.beginPath(); g.moveTo(gx + 12, gy - 4); g.lineTo(gx + 21, gy + 11); g.stroke();
-  g.fillStyle = '#f4d7b6';
-  g.beginPath(); g.arc(gx - 21, gy + 13, 4.4, 0, 7); g.fill();
-  g.beginPath(); g.arc(gx + 21, gy + 13, 4.4, 0, 7); g.fill();
+  g.strokeStyle = '#b56b8f'; g.lineWidth = 6.6;
+  g.beginPath(); g.moveTo(gx - 13, gy - 20); g.lineTo(gx - 21, gy - 1); g.stroke();
+  g.beginPath(); g.moveTo(gx + 13, gy - 20); g.lineTo(gx + 21, gy - 1); g.stroke();
+  var gskin = g.createLinearGradient(gx - 24, 0, gx + 24, 0);
+  gskin.addColorStop(0, '#fbe3c6'); gskin.addColorStop(0.6, '#f4d7b6'); gskin.addColorStop(1, '#dcb894');
+  g.fillStyle = gskin;
+  g.beginPath(); g.arc(gx - 21.5, gy + 1, 3.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 21.5, gy + 1, 3.6, 0, 7); g.fill();
   // 手上织的毛线
   g.fillStyle = '#e07f4a';
-  g.beginPath(); g.arc(gx + 26, gy + 8, 6, 0, 7); g.fill();
-  g.strokeStyle = '#cbb08a'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(gx - 16, gy + 4); g.lineTo(gx + 6, gy + 15); g.stroke();
-  g.beginPath(); g.moveTo(gx + 15, gy + 4); g.lineTo(gx - 2, gy + 15); g.stroke();
-  // 头
-  g.fillStyle = '#f4d7b6';
-  g.beginPath(); g.arc(gx, gy - 27, 18, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 26, gy - 4, 5.2, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.25)';
+  g.beginPath(); g.arc(gx + 27.4, gy - 5.6, 1.8, 0, 7); g.fill();
+  g.strokeStyle = '#cbb08a'; g.lineWidth = 1.7;
+  g.beginPath(); g.moveTo(gx - 13.5, gy + 1); g.lineTo(gx - 3, gy + 6); g.stroke();
+  g.beginPath(); g.moveTo(gx + 13, gy + 1); g.lineTo(gx + 1, gy + 7); g.stroke();
+  g.strokeStyle = '#e07f4a'; g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(gx - 13, gy + 1.6); g.lineTo(gx - 1.5, gy + 3); g.stroke();
+  // 脖子
+  g.fillStyle = '#e8c6a4';
+  rr(g, gx - 3.4, gy - 31, 6.8, 8, 3); g.fill();
+  // 头（比原来小一圈）
+  g.fillStyle = gskin;
+  g.beginPath(); g.arc(gx, gy - 38, 12.6, 0, 7); g.fill();
   // 灰白卷发
-  g.fillStyle = '#e9e5dc';
-  var curls2 = [[-15, -35], [-6, -44], [5, -45], [14, -38], [18, -28], [13, -20], [-13, -24]];
+  var ghair = g.createLinearGradient(gx - 14, gy - 52, gx + 14, gy - 26);
+  ghair.addColorStop(0, '#f4f1ea'); ghair.addColorStop(1, '#d6d2c7');
+  g.fillStyle = ghair;
+  var curls2 = [[-10.2, -45.4, 5.4], [-5.0, -49.8, 5.6], [0.4, -51.2, 5.4], [5.8, -49.6, 5.6], [10.8, -45.0, 5.4], [13.2, -39.0, 4.6], [-13.2, -39.0, 4.6], [12.4, -33.4, 3.6], [-12.4, -33.4, 3.6]];
   for (var cj = 0; cj < curls2.length; cj++){
-    g.beginPath(); g.arc(gx + curls2[cj][0], gy + curls2[cj][1], 7.8, 0, 7); g.fill();
+    g.beginPath(); g.arc(gx + curls2[cj][0], gy + curls2[cj][1], curls2[cj][2], 0, 7); g.fill();
   }
+  // 发缝（一条浅色高光）
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4;
+  g.beginPath(); g.arc(gx - 2, gy - 40, 8.2, 2.6, 4.1); g.stroke();
   // 眼镜
-  g.strokeStyle = '#6b5a45'; g.lineWidth = 1.7;
-  g.beginPath(); g.arc(gx - 6.4, gy - 27, 5.4, 0, 7); g.stroke();
-  g.beginPath(); g.arc(gx + 6.4, gy - 27, 5.4, 0, 7); g.stroke();
-  g.beginPath(); g.moveTo(gx - 1, gy - 27); g.lineTo(gx + 1, gy - 27); g.stroke();
+  g.fillStyle = 'rgba(190,225,240,.30)';
+  g.beginPath(); g.arc(gx - 4.0, gy - 37.4, 3.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 4.0, gy - 37.4, 3.6, 0, 7); g.fill();
+  g.strokeStyle = '#5e4c38'; g.lineWidth = 1.25;
+  g.beginPath(); g.arc(gx - 4.0, gy - 37.4, 3.7, 0, 7); g.stroke();
+  g.beginPath(); g.arc(gx + 4.0, gy - 37.4, 3.7, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(gx - 0.3, gy - 37.4); g.lineTo(gx + 0.3, gy - 37.4); g.stroke();
+  g.beginPath(); g.moveTo(gx - 7.7, gy - 37.6); g.lineTo(gx - 11.2, gy - 38.4); g.stroke();
+  g.beginPath(); g.moveTo(gx + 7.7, gy - 37.6); g.lineTo(gx + 11.2, gy - 38.4); g.stroke();
   g.fillStyle = '#3b2a1a';
-  g.beginPath(); g.arc(gx - 6.4, gy - 27, 1.6, 0, 7); g.fill();
-  g.beginPath(); g.arc(gx + 6.4, gy - 27, 1.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx - 4.0, gy - 37.6, 1.4, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 4.0, gy - 37.6, 1.4, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  g.beginPath(); g.arc(gx - 4.6, gy - 38.2, 0.55, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 3.4, gy - 38.2, 0.55, 0, 7); g.fill();
+  // 花白眉毛
+  g.strokeStyle = '#cfc8ba'; g.lineWidth = 1.6;
+  g.beginPath(); g.arc(gx - 4.0, gy - 41.0, 3.4, 3.5, 5.9); g.stroke();
+  g.beginPath(); g.arc(gx + 4.0, gy - 41.0, 3.4, 3.5, 5.9); g.stroke();
   // 鼻子 + 笑
   g.fillStyle = '#e0a98a';
-  g.beginPath(); g.ellipse(gx, gy - 21, 2.4, 1.9, 0, 0, 7); g.fill();
-  g.strokeStyle = '#a9754a'; g.lineWidth = 1.5;
-  g.beginPath(); g.arc(gx, gy - 19, 4.2, 0.3, Math.PI - 0.3); g.stroke();
+  g.beginPath(); g.ellipse(gx, gy - 33.4, 2, 1.6, 0, 0, 7); g.fill();
+  g.strokeStyle = '#a9754a'; g.lineWidth = 1.3;
+  g.beginPath(); g.arc(gx, gy - 31.6, 3.4, 0.35, Math.PI - 0.35); g.stroke();
   // 腮红
-  g.fillStyle = 'rgba(230,140,130,.35)';
-  g.beginPath(); g.ellipse(gx - 13, gy - 19, 3.6, 2.4, 0, 0, 7); g.fill();
-  g.beginPath(); g.ellipse(gx + 13, gy - 19, 3.6, 2.4, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(230,140,130,.30)';
+  g.beginPath(); g.ellipse(gx - 9, gy - 32, 3, 2, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(gx + 9, gy - 32, 3, 2, 0, 0, 7); g.fill();
   g.restore();
-}
-
-// 丧尸的身子（坐标系原点在脚底；倒地时整体旋转复用）
+}// 丧尸的身子（坐标系原点在脚底；倒地时整体旋转复用）
 function zombieBody(g, o, t){
   var ph = t * (o.knockT > 0 ? 15 : 5.6) + o.t2;
   var sw2 = Math.sin(ph) * 4;
@@ -3678,14 +3714,53 @@ function drawObject(g, o, t){
         g.restore();
       } else {
         var dsk = state.doorShake > 0 ? Math.sin(state.t * 52) * 2.4 : 0;
+        var cw = Math.max(3.2, o.w * 0.14);            // 门套厚度
         g.save(); g.translate(dsk, 0);
+        // 门套：外宽内窄，两层颜色做出厚度
+        g.fillStyle = '#a3764a';
+        rr(g, o.x - cw * 1.5, o.y - cw * 1.9, o.w + cw * 3, o.h + cw * 2.4, cw * 0.5); g.fill();
+        g.fillStyle = '#c39a67';
+        rr(g, o.x - cw * 0.7, o.y - cw * 1.2, o.w + cw * 1.4, o.h + cw * 1.7, cw * 0.35); g.fill();
+        g.fillStyle = 'rgba(255,236,206,.35)';
+        rr(g, o.x - cw * 1.35, o.y - cw * 1.7, o.w + cw * 2.7, cw * 0.7, 2); g.fill();
+        // 门框里的暗缝
+        g.fillStyle = '#2b1e11';
+        rr(g, o.x, o.y, o.w, o.h, 2); g.fill();
+        // 门叶
         g.fillStyle = '#8d6039';
-        rr(g, o.x, o.y, o.w, o.h, 4); g.fill();
-        g.strokeStyle = '#6d4726'; g.lineWidth = 3;
-        rr(g, o.x + 4, o.y + 4, o.w - 8, o.h - 8, 3); g.stroke();
-        g.fillStyle = '#e6c680';
-        g.beginPath(); g.arc(o.x + o.w - 8, o.y + o.h * 0.55, 4, 0, 7); g.fill();
-        drawCracks(g, o.x + 3, o.y + 4, o.w - 6, o.h - 8, state.doorCrack);
+        rr(g, o.x + cw * 0.3, o.y + cw * 0.3, o.w - cw * 0.6, o.h - cw * 0.6, 2); g.fill();
+        // 两块凹陷门板（上大下小），靠左上打光
+        var px0 = o.x + o.w * 0.17, pw = o.w * 0.66;
+        var p1y = o.y + o.h * 0.09, p1h = o.h * 0.44;
+        var p2y = o.y + o.h * 0.62, p2h = o.h * 0.26;
+        g.strokeStyle = '#6b4526'; g.lineWidth = 1.5;
+        rr(g, px0, p1y, pw, p1h, 2); g.stroke();
+        rr(g, px0, p2y, pw, p2h, 2); g.stroke();
+        g.fillStyle = 'rgba(40,25,12,.13)';
+        rr(g, px0, p1y, pw, p1h, 2); g.fill();
+        rr(g, px0, p2y, pw, p2h, 2); g.fill();
+        g.fillStyle = 'rgba(255,228,188,.16)';
+        rr(g, px0 + 1, p1y + 1, pw - 2, 2.5, 1); g.fill();
+        rr(g, px0 + 1, p2y + 1, pw - 2, 2.5, 1); g.fill();
+        // 上亮下暗的整体光照
+        var dgr = g.createLinearGradient(o.x, o.y, o.x + o.w * 0.8, o.y + o.h);
+        dgr.addColorStop(0, 'rgba(255,232,196,.14)');
+        dgr.addColorStop(0.55, 'rgba(255,232,196,0)');
+        dgr.addColorStop(1, 'rgba(34,20,9,.22)');
+        g.fillStyle = dgr;
+        rr(g, o.x + cw * 0.3, o.y + cw * 0.3, o.w - cw * 0.6, o.h - cw * 0.6, 2); g.fill();
+        // 黄铜把手：底座 + 球头 + 高光
+        var kx = o.x + o.w - o.w * 0.17, ky = o.y + o.h * 0.55;
+        g.fillStyle = '#3a2a18';
+        g.beginPath(); g.arc(kx, ky, Math.max(3.4, o.w * 0.055), 0, 7); g.fill();
+        g.fillStyle = '#d6b071';
+        g.beginPath(); g.arc(kx, ky, Math.max(2.6, o.w * 0.042), 0, 7); g.fill();
+        g.fillStyle = '#f6e6bd';
+        g.beginPath(); g.arc(kx - o.w * 0.012, ky - o.w * 0.014, Math.max(1, o.w * 0.017), 0, 7); g.fill();
+        // 门槛（贴地的深色木条）
+        g.fillStyle = '#553420';
+        rr(g, o.x - cw * 0.6, o.y + o.h, o.w + cw * 1.2, Math.max(3, o.h * 0.03), 1.5); g.fill();
+        drawCracks(g, o.x + cw * 0.3, o.y + cw * 0.3, o.w - cw * 0.6, o.h - cw * 0.6, state.doorCrack);
         g.restore();
       }
       break;
@@ -4950,12 +5025,19 @@ function v3spec(o){
       B(-10, -10, w + 10, h + 10, 92, 116, '#7d5637');
       break;
     case 'vat':
-      B(0, 0, w, h, 0, 84, '#7d8b93');
-      B(6, 6, w - 6, h - 6, 84, 86, '#5f7f8a');
+      B(0, 0, w, h, 0, 10, '#5d6b73', 'cyl');                      // 底座
+      B(2, 2, w - 2, h - 2, 10, 78, '#7d8b93', 'cyl');             // 缸身
+      B(0, 0, w, h, 78, 86, '#94a1a7', 'cyl');                     // 缸沿（粗一点收口）
+      B(10, 10, w - 10, h - 10, 80, 82, '#4d7f8f');                // 水面
       break;
     case 'mailbox':
-      B(w / 2 - 5, 6, w / 2 + 5, h - 6, 0, 66, '#6b5a44');
-      B(0, 8, w, h - 4, 66, 102, '#3f5f8a');
+      var mcx = w / 2, mcy = h / 2;
+      B(mcx - 6, mcy - 6, mcx + 6, mcy + 6, 0, 6, '#4a3f31');                              // 底座
+      B(mcx - 3.5, mcy - 3.5, mcx + 3.5, mcy + 3.5, 6, 40, '#6b5a44', 'cyl');              // 圆柱立柱
+      B(mcx - 18, mcy - 9, mcx + 18, mcy + 9, 40, 57, '#3f5f8a');                          // 箱体
+      B(mcx - 19, mcy - 10, mcx + 19, mcy + 10, 57, 61, '#31527b');                        // 顶盖
+      B(mcx - 10, mcy - 10, mcx + 10, mcy - 8, 46, 52, '#28405f');                         // 投信口
+      B(mcx + 18, mcy - 5, mcx + 21, mcy + 2, 42, 50, '#b8452f');                           // 侧边小旗
       break;
     case 'bike':
       B(4, h - 16, w - 4, h - 4, 0, 30, '#4a4e54');
@@ -5846,6 +5928,11 @@ var GLX = (function(){
       else if (m.floor === 'grass' && (b.z1 >= 170)) mat = 7;
       var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1, z0 = b.z0, z1 = b.z1;
       if (b.det === 'tv') tvb = { x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1 };
+      // 明确标了 cyl 的（水缸、立柱）：整件画成多边形柱
+      if (b.det === 'cyl'){
+        cylp((x0 + x1) / 2, (y0 + y1) / 2, Math.max(2, Math.min(x1 - x0, y1 - y0) * 0.5), z0, z1, col, mat, 14);
+        continue;
+      }
       // 细长小截面（桌腿 / 椅腿 / 猫爬架立柱 / 把手）改用多边形柱
       var lwd = x1 - x0, lht = y1 - y0;
       if (mat !== 6 && lwd <= 22 && lht <= 22 && (z1 - z0) >= 10){
@@ -6871,6 +6958,15 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
 
 
 
