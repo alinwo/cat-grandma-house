@@ -961,6 +961,7 @@ var state = {
   doorCrack: 0, doorShake: 0, doorBroken: false, doorBreakFx: 0, brokenToastAt: -99,
   swing: 0, kills: 0, grandmaDown: false, waveClear: false,
   raid: false, banditDown: 0, raidClear: false,
+  granHidden: false, granSearch: 0, granHideCd: 0, granHideToast: false, raidFled: false,
   t: 0, lastStep: 0, atNeighbor: false,
   // 三维第一人称（默认开）：yaw 是猫朝哪儿看，eyeH 是猫眼睛的高度
   v3: true, yaw: Math.PI / 2, eyeH: 44
@@ -1017,6 +1018,7 @@ maps.house1 = {
     O({ id: 'doorOut', name: '大门', kind: 'door', x: 14, y: 372, w: 30, h: 128, act: 'doorOut', reach: 120, base: 500 }),
     O({ id: 'rocking', name: '摇椅', kind: 'rockingchair', x: 470, y: 206, w: 150, h: 78, solid: true, base: 288 }),
     O({ id: 'grandma', name: '奶奶', kind: 'grandma', x: 500, y: 330, w: 58, h: 80, act: 'grandma', solid: true, base: 412 }),
+    O({ id: 'wardrobe', name: '衣柜', kind: 'wardrobe', x: 616, y: 30, w: 96, h: 80, solid: true, act: 'wardrobe', base: 110 }),
     // 厨房
     O({ id: 'fridge', name: '冰箱', kind: 'fridge', x: 1128, y: 52, w: 82, h: 116, solid: true, act: 'fridge' }),
     O({ id: 'stove', name: '灶台', kind: 'stove', x: 874, y: 34, w: 150, h: 64, solid: true, act: 'stove' }),
@@ -1025,7 +1027,7 @@ maps.house1 = {
     // 门厅 / 楼梯
     O({ id: 'stairsUp', name: '楼梯', kind: 'stairsUp', x: 1044, y: 596, w: 168, h: 194, solid: true, act: 'stairsUp', reach: 120 }),
     O({ id: 'mat', name: '门垫', kind: 'mat', x: 34, y: 420, w: 104, h: 48, flat: true, base: 468 }),
-    O({ id: 'shoes', name: '鞋柜', kind: 'shoe', x: 1078, y: 700, w: 120, h: 84, solid: true, act: 'shoes' }),
+    O({ id: 'shoes', name: '鞋柜', kind: 'shoe', x: 478, y: 116, w: 120, h: 84, solid: true, act: 'shoes' }),
     O({ id: 'slipper', name: '拖鞋', kind: 'slipper', x: 150, y: 232, w: 62, h: 26, flat: true, base: 258 }),
     O({ id: 'foodbag', name: '猫粮袋', kind: 'foodbag', x: 790, y: 466, w: 46, h: 54, base: 520 }),
     O({ id: 'paper', name: '报纸', kind: 'paper', x: 516, y: 638, w: 58, h: 42, flat: true, base: 680 })
@@ -1367,6 +1369,10 @@ function hNext(z, tx, ty){
 
 // ---- 猫的爪子：按 A 挥爪，打前方的丧尸 ----
 var SWING_LEN = 0.36, SWING_RANGE = 92, GRAN_X = 528, GRAN_Y = 398;
+// 奶奶的“安全屋”：客厅东侧那个衣柜
+var GRAN_HOME = { x: 500, y: 330 };
+var WARD = { x: 616, y: 30, w: 96, h: 80 };
+var WARD_DOOR_X = WARD.x - 22, WARD_DOOR_Y = WARD.y + WARD.h - 8;
 function catDirVec(){
   if (state.v3) return [Math.cos(state.yaw), Math.sin(state.yaw)];
   if (cat.dir === 'up') return [0, -1];
@@ -1671,6 +1677,7 @@ function beginRaid(){
   state.banditDown = 0;
   state.raidClear = false;
   state.grandmaDown = false;
+  state.granHidden = false; state.granSearch = 0; state.granHideCd = 0; state.granHideToast = false; state.raidFled = false;
   banditsYard.length = 0;
   banditsIn.length = 0;
   for (var i = 0; i < BANDIT_N; i++){
@@ -1685,11 +1692,13 @@ function beginRaid(){
   toast('院门外来了一伙土匪！大黄狂叫着扑上去——他们正往屋里冲，奶奶还在客厅。', 4600);
 }
 function endRaid(){
-  var wasDown = state.grandmaDown;
+  var wasDown = state.grandmaDown, wasHidden = state.granHidden;
   state.raid = false;
   state.grandmaDown = false;
   state.raidClear = false;
   state.banditDown = 0;
+  state.granHidden = false; state.granSearch = 0; state.granHideCd = 0; state.granHideToast = false; state.raidFled = false;
+  if (granObj){ granObj.x = GRAN_HOME.x; granObj.y = GRAN_HOME.y; }
   banditsYard.length = 0;
   banditsIn.length = 0;
   elT.classList.remove('on');
@@ -1698,6 +1707,7 @@ function endRaid(){
   tension(0); musicMode('calm');
   setMapLabel();
   if (wasDown) toast('重置完毕：土匪散了，奶奶也扶着腰站起来了。', 3800);
+  else if (wasHidden) toast('重置完毕：土匪散了，奶奶从衣柜里出来了。', 3600);
   else toast('土匪都散了，院子又安静了，大黄还在门口转圈。', 3400);
 }
 
@@ -2596,8 +2606,8 @@ function update(dt){
     }
   }
 
-  // 奶奶在客厅里走走停停
-  if (granObj && cur === 'house1' && !state.grandmaDown){
+  // 奶奶在客厅里走走停停（土匪进屋后归“躲衣柜”那段管，这里别再让她溜达）
+  if (granObj && cur === 'house1' && !state.grandmaDown && !state.granHidden && !(state.raid && banditsIn.length > 0)){
     if (granMove.wait > 0){
       granMove.wait -= dt;
       granObj.moving = false;
@@ -2699,7 +2709,7 @@ function update(dt){
       if (iz.down){ iz.downT += dt; if (iz.downT > 2.2) iz.gone = true; continue; }
       var px = iz.x, py = iz.y;
       var itx, ity;
-      if (iz.role === 'gran' && !state.grandmaDown){ itx = GRAN_X; ity = GRAN_Y; }   // 头几只先去撞奶奶
+      if (iz.role === 'gran' && !state.grandmaDown && !state.granHidden){ itx = GRAN_X; ity = GRAN_Y; }   // 头几只先去撞奶奶
       else if (cur === 'house1' && !state.fading){ itx = cat.x; ity = cat.y - 8; }
       else { itx = 108; ity = 450; }
       var dCatIn = Math.hypot(iz.x - cat.x, iz.y - cat.y);
@@ -2718,7 +2728,7 @@ function update(dt){
       iz.y = clamp(iz.y, 46, maps.house1.h - 44);
       if (zHit(iz.x, iz.y, 14, maps.house1)){ iz.x = px; iz.y = py; }
       iz.base = iz.y + 26;
-      if (iz.role === 'gran' && !state.grandmaDown && Math.hypot(iz.x - GRAN_X, iz.y - GRAN_Y) < 46){
+      if (iz.role === 'gran' && !state.grandmaDown && !state.granHidden && Math.hypot(iz.x - GRAN_X, iz.y - GRAN_Y) < 46){
         downGrandma();
         iz.role = 'in';
       }
@@ -2828,6 +2838,14 @@ function update(dt){
     if (bY.gone) continue;
     if (bY.hurt > 0) bY.hurt -= dt;
     if (bY.down){ bY.downT += dt; if (bY.downT > 2.2) bY.gone = true; continue; }
+    if (bY.giveUp){
+      // 撤：出院门
+      if (bY.y < 146){ bY.gone = true; continue; }
+      zStep(bY, 660, 120, bY.sp * 0.95, dt, maps.yard, 13);
+      bY.base = bY.y + 30;
+      if (Math.abs(660 - bY.x) > 3) bY.face = 660 > bY.x ? 1 : -1;
+      continue;
+    }
     // 撞到屋门口：进屋，去找奶奶
     if (bY.y < 212 && bY.x > 586 && bY.x < 708){
       bY.x = RAID_IN_POS.x; bY.y = RAID_IN_POS.y;
@@ -2854,14 +2872,25 @@ function update(dt){
     // 顺手给你一棍：−1 血
     if (Math.hypot(bY.x - cat.x, bY.y - cat.y) < 46) damageCat(1, '被土匪打倒了');
   }
-  // 屋内土匪：冲奶奶（奶奶倒了就在门厅待着，不追猫，随你打不打）
+  // 屋内土匪：冲奶奶（奶奶躲进衣柜就翻柜子，翻不到人自己撤）
+  var bInLive = 0, bNearWard = 0;
   for (var bi4 = 0; bi4 < banditsIn.length; bi4++){
     var bI = banditsIn[bi4];
     if (bI.gone) continue;
     if (bI.hurt > 0) bI.hurt -= dt;
     if (bI.down){ bI.downT += dt; if (bI.downT > 2.2) bI.gone = true; continue; }
+    bInLive++;
+    if (bI.giveUp){
+      // 翻不到人，往门口撤，撤到门口就消失
+      if (Math.hypot(bI.x - RAID_IN_POS.x, bI.y - RAID_IN_POS.y) < 78){ bI.gone = true; continue; }
+      zStep(bI, RAID_IN_POS.x, RAID_IN_POS.y, bI.sp * 0.9, dt, maps.house1, 13);
+      bI.base = bI.y + 30;
+      if (Math.abs(RAID_IN_POS.x - bI.x) > 3) bI.face = RAID_IN_POS.x > bI.x ? 1 : -1;
+      if (Math.hypot(bI.x - cat.x, bI.y - cat.y) < 46) damageCat(1, '被土匪打倒了');
+      continue;
+    }
     var bpx = bI.x, bpy = bI.y;
-    var bt = state.grandmaDown ? [RAID_IN_POS.x, RAID_IN_POS.y] : [GRAN_X, GRAN_Y];
+    var bt = (state.grandmaDown || state.granHidden) ? [WARD_DOOR_X, WARD_DOOR_Y - 40] : [GRAN_X, GRAN_Y];
     var bn = hNext(bI, bt[0], bt[1]);
     if (Math.hypot(bI.x - cat.x, bI.y - cat.y) < 56){
       // 猫挡在跟前：先冲猫来一下
@@ -2874,7 +2903,15 @@ function update(dt){
     bI.y = clamp(bI.y, 46, maps.house1.h - 44);
     if (zHit(bI.x, bI.y, 13, maps.house1)){ bI.x = bpx; bI.y = bpy; }
     bI.base = bI.y + 30;
-    if (!state.grandmaDown && Math.hypot(bI.x - GRAN_X, bI.y - GRAN_Y) < 50){
+    if (state.granHidden){
+      // 奶奶在柜子里：只能拍柜门，抓不到人
+      if (Math.hypot(bI.x - WARD_DOOR_X, bI.y - WARD_DOOR_Y) < 132){
+        bNearWard++;
+        if (bI.shakeCd == null) bI.shakeCd = 0;
+        bI.shakeCd -= dt;
+        if (bI.shakeCd <= 0){ bI.shakeCd = 1.6; sfxStick(); state.shake = Math.max(state.shake, 0.18); }
+      }
+    } else if (!state.grandmaDown && Math.hypot(bI.x - GRAN_X, bI.y - GRAN_Y) < 50){
       downGrandma();
       sfxStick();
       state.shake = 0.6;
@@ -2897,6 +2934,45 @@ function update(dt){
       }
     }
   }
+  // ---- 奶奶躲衣柜：进屋的土匪一露头，她就往柜子那边跑，站到柜门前钻进去 ----
+  if (state.raid && granObj && !state.grandmaDown && !state.granHidden && banditsIn.length > 0){
+    var gTx = WARD.x - 24, gTy = WARD.y + WARD.h - 6;
+    var gdx2 = gTx - granObj.x, gdy2 = gTy - granObj.y;
+    var gd2 = Math.hypot(gdx2, gdy2);
+    if (gd2 > 7){
+      var gs2 = Math.min(1, dt * 4.6);
+      granObj.x += gdx2 * gs2; granObj.y += gdy2 * gs2;
+      if (Math.abs(gdx2) > 2) granObj.face = gdx2 > 0 ? 1 : -1;
+      state.granHideCd = 0;
+    } else {
+      state.granHideCd += dt;
+      if (!state.granHideToast){
+        state.granHideToast = true;
+        toast('奶奶钻进衣柜里，把柜门拉严了。', 3000);
+        sfxDoor();
+        bubbles.push({ x: granObj.x, y: granObj.y - 26, txt: '快躲好！', t: 0, life: 2.2, color: '#3a2d1e' });
+      }
+      if (state.granHideCd > 0.35){
+        state.granHidden = true;
+        state.granSearch = 0;
+        granObj.x = WARD.x - 24; granObj.y = WARD.y + WARD.h - 6;
+        setMapLabel();
+      }
+    }
+  }
+  // ---- 土匪翻柜子：拍门、撬缝、翻遍了都没人，最后自己撤 ----
+  if (state.raid && state.granHidden && !state.raidClear){
+    if (bNearWard > 0) state.granSearch += dt;
+    else state.granSearch = Math.max(0, state.granSearch - dt * 0.2);
+    if (state.granSearch > 5.0){
+      state.raidFled = true;
+      for (var gv = 0; gv < banditsIn.length; gv++) banditsIn[gv].giveUp = true;
+      for (var gv2 = 0; gv2 < banditsYard.length; gv2++) banditsYard[gv2].giveUp = true;
+      toast('土匪把柜子拍得砰砰响，翻遍了也没找到奶奶——骂骂咧咧地撤了。', 4600);
+      state.shake = 0.5;
+      sfxShout();
+    }
+  }
   // 土匪全被打跑
   if (state.raid && !state.raidClear && liveBandits() === 0){
     state.raidClear = true;
@@ -2904,6 +2980,12 @@ function update(dt){
     musicMode('calm');
     setBars(); setMapLabel();
     if (state.grandmaDown) restoreGrandma(true);
+    else if (state.raidFled){
+      state.raidFled = false;
+      toast('土匪空手走了。奶奶从衣柜里探出头来：“它们走了没？”', 4200);
+      state.granHidden = false;
+      if (granObj){ granObj.x = GRAN_HOME.x; granObj.y = GRAN_HOME.y; }
+    }
     else toast('土匪被大黄咬跑了！院子又安静下来。', 4000);
   }
 
@@ -3618,6 +3700,33 @@ function drawObject(g, o, t){
       g.textAlign = 'left';
       break;
     }
+    case 'wardrobe': {
+      g.fillStyle = 'rgba(50,34,16,.18)';
+      rr(g, o.x + 5, o.y + o.h - 7, o.w, 12, 5); g.fill();
+      // 柜体
+      g.fillStyle = '#7a5b3e';
+      rr(g, o.x, o.y - 26, o.w, o.h + 26, 6); g.fill();
+      g.fillStyle = '#8a6642';
+      rr(g, o.x + 3, o.y - 29, o.w - 6, 10, 4); g.fill();
+      // 两扇门
+      var wdx = (o.w - 12) / 2;
+      g.fillStyle = '#936f4b';
+      rr(g, o.x + 4, o.y - 16, wdx, o.h + 8, 4); g.fill();
+      rr(g, o.x + 8 + wdx, o.y - 16, wdx, o.h + 8, 4); g.fill();
+      g.fillStyle = '#6d4f34';
+      g.fillRect(o.x + o.w / 2 - 2, o.y - 16, 4, o.h + 8);
+      // 门把手
+      g.fillStyle = '#e8d3a2';
+      g.beginPath(); g.arc(o.x + o.w / 2 - 8, o.y + o.h / 2 + 4, 3.4, 0, 7); g.fill();
+      g.beginPath(); g.arc(o.x + o.w / 2 + 8, o.y + o.h / 2 + 4, 3.4, 0, 7); g.fill();
+      if (state.granHidden){
+        // 柜门缝里露出的两只眼睛
+        g.fillStyle = '#2b2118';
+        g.beginPath(); g.ellipse(o.x + o.w / 2 - 6, o.y - 6, 4.2, 2.4, 0, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(o.x + o.w / 2 + 6, o.y - 6, 4.2, 2.4, 0, 0, 7); g.fill();
+      }
+      break;
+    }
     case 'shoe': {
       g.fillStyle = 'rgba(50,34,16,.16)';
       rr(g, o.x + 4, o.y + o.h - 6, o.w, 10, 4); g.fill();
@@ -3672,6 +3781,7 @@ function drawObject(g, o, t){
       break;
     }
     case 'grandma': {
+      if (state.granHidden) break;                       // 躲在衣柜里，只露出柜门缝的眼睛
       var gx = o.x + o.w / 2;
       if (state.grandmaDown){
         // 被撞倒：横躺在客厅地板上，头朝右
@@ -4742,6 +4852,16 @@ function v3spec(o){
     case 'tvset':
       B(0, 0, w, h, 0, 40, '#6f5236');
       B(20, 10, w - 20, h - 8, 40, 118, '#2b3236', 'tv');
+      break;
+    case 'wardrobe':
+      B(0, 0, w, h, 0, 8, '#5f4430');
+      B(0, 0, w, h, 8, 156, '#7a5b3e');
+      B(3, 3, w / 2 - 2, h - 3, 8, 158, '#96714c');
+      B(w / 2 + 2, 3, w - 3, h - 3, 8, 158, '#96714c');
+      B(w / 2 - 2.5, 3, w / 2 + 2.5, h - 3, 8, 158, '#6d4f34');
+      B(0, 0, w, h, 156, 164, '#8a6642');
+      B(w / 2 - 9, 76, w / 2 - 5, 82, 148, 154, '#e8d3a2');
+      B(w / 2 + 5, 76, w / 2 + 9, 82, 148, 154, '#e8d3a2');
       break;
     case 'fish':
       B(12, 8, w - 12, h - 8, 0, 44, '#8a6a48');
@@ -5845,6 +5965,7 @@ var GLX = (function(){
     for (i = 0; i < m.objects.length; i++){
       o = m.objects[i];
       if (!BILL_KINDS[o.kind]) continue;
+      if (o.id === 'grandma' && state.granHidden) continue;   // 奶奶躲进衣柜了，别画
       list.push({ o: o, dyn: false });
     }
     var dyn = [];
@@ -6546,6 +6667,8 @@ window.__cat = {
   yaw: function(v){ if (v != null) state.yaw = v; return Math.round(state.yaw * 100) / 100; },
   granDown: function(){ downGrandma(); return state.grandmaDown; },
   granUp: function(){ restoreGrandma(true); return state.grandmaDown; },
+  gran: function(){ return JSON.stringify({ hidden: state.granHidden, x: Math.round(granObj ? granObj.x : -1), y: Math.round(granObj ? granObj.y : -1), search: Math.round(state.granSearch * 10) / 10, fled: state.raidFled, down: state.grandmaDown }); },
+  toHouse: function(){ for (var i = 0; i < banditsYard.length; i++){ var b = banditsYard[i]; b.x = 700 + (i % 3) * 24; b.y = 210; } return banditsYard.length; },
   knock: function(){ return Math.round(state.zombieKnock * 10) / 10; },
   knockNow: function(){ state.zombieKnock = 0; return state.doorCrack; },
   crack: function(n){ state.doorCrack = Math.max(0, Math.min(CRACK_SEEDS.length, n | 0)); state.doorShake = 0.7; return state.doorCrack; },
@@ -6583,5 +6706,7 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
 
 
