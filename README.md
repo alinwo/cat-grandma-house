@@ -1,74 +1,72 @@
-# I Am a Cat · Grandma's House
+# 我是猫 · 奶奶的家
 
-**English** · [简体中文](README.zh.md)
+给儿子做的一个单文件 HTML5 Canvas 小游戏。你是一只叫「橘小满」的橘猫，在奶奶家到处溜达、闻东西、爬猫爬架、还能跑到院子外的街上——顺便扛住两拨不速之客。
 
-A single-file HTML5 Canvas game made for my kid. You play a ginger cat called 橘小满 (Ju Xiaoman) who explores Grandma's house, sniffs around, climbs the cat tree, walks the street outside — and survives two very uninvited sieges.
+所有东西都在一个 `index.html` 里：**不引用任何外部图片、没有任何外部音频、不用编译**。人物和场景全部用 Canvas 画出来，音效和背景音乐全部由 WebAudio 现场合成。
 
-Everything is inside one `index.html`: **no external images, no external audio, no build step**. All characters, furniture and scenery are drawn with Canvas primitives; all sound effects and music are synthesized live with WebAudio.
+▶ **在线试玩：** https://alinwo.github.io/cat-grandma-house/ （也可以下载 `index.html` 直接用浏览器打开）
 
-▶ **Play now:** https://alinwo.github.io/cat-grandma-house/ (or download `index.html` and open it in any modern browser)
+![客厅](screenshots/01-living-room.png)
 
-![Living room](screenshots/01-living-room.png)
+## 操作
 
-## Controls
-
-| Key | Action |
+| 按键 | 作用 |
 |---|---|
-| `W A S D` / arrow keys | Walk |
-| `Shift` | Run |
-| `E` | Interact — sniff, nudge, press, talk; hold `E` at the cat tree to climb to the top, press `E` again to jump down |
-| `A` | Claw attack (hits zombies and bandits in front of you) |
-| `Space` | Meow |
-| `M` | Music on / off |
+| `W A S D` / 方向键 | 走路 |
+| `Shift` | 小跑 |
+| `E` | 互动：闻、按、说话；在猫爬架处按住可爬到顶，再按 `E` 跳下 |
+| `A` | 挥爪攻击（打身前扇形范围内的丧尸和土匪） |
+| `空格` | 喵 |
+| `M` | 音乐开关 |
 
-In siege mode the left-hand `A` moves to `←` so that `A` is free for the claw.
+进入围城模式后，左边的 `A` 会换到 `←`，`A` 键让给爪子。
 
-## What is in the house
+## 家里有什么
 
-- **Ground floor** — living room (TV, sofa, rug, ball of yarn), kitchen, hall and stairs
-- **Upstairs** — bedroom, safe from everything that comes through the front door
-- **Yard** — guard dog 大黄, an old tree, a water vat, the gate to the street
-- **The street outside** — pedestrians walk past and disappear off-screen, and there is a neighbour's house across the road
-- **38 little things to find**, plus a hunger / energy / mood panel for the cat
+- **一楼** —— 客厅（电视、沙发、地毯、毛线球）、厨房、门厅和楼梯
+- **二楼** —— 卧室，从大门进来的东西一律上不去
+- **院子** —— 看门狗大黄、大树、水缸、通向街道的大门
+- **院子外的街** —— 行人来回走过、走出画面就消失，马路对面还有一户人家
+- **38 样小东西可以找**，另有饱食 / 精力 / 心情三条面板
 
-![The street](screenshots/02-street.png)
+![街道](screenshots/02-street.png)
 
-## Two sieges
+## 两种围城
 
-Press the red button on the right. Whatever you press turns into a **Reset** button; pressing Reset puts everything back the way it was.
+按右边那颗红按钮。你按哪颗，它都会变成 **重置**；点重置，一切恢复原样。
 
-**Zombie crisis** — a horde pounds on the front door. The door cracks in six stages, then breaks, and *all 44* zombies flood into the ground floor at once. Upstairs is completely safe: they cannot follow you up, and they never walk through walls or furniture. Each zombie has 3 HP and a small health bar; three claw hits put it down.
+**生化危机** —— 一大群丧尸砸前门。门分 6 级开裂，然后被撞破，**全部 44 只**一口气涌进一楼。二楼绝对安全：它们上不来，也绝不穿墙、不穿过家具。每只丧尸 3 格血、头顶有小血条，三爪放倒一只。
 
-![Zombie siege](screenshots/03-zombie-siege.png)
+![丧尸围门](screenshots/03-zombie-siege.png)
 
-**Bandits** — nine bandits with sticks come over the fence for Grandma. The guard dog goes after them and bites hard; Grandma can be knocked down (and gets back up on Reset). You can join in with the claw or just stay out of it — bandits never chase or hurt the cat.
+**土匪** —— 九个拎木棍的土匪翻院墙来找奶奶。大黄会扑上去狠狠咬；奶奶会被打倒在地（点重置就自己起来）。你可以挥爪上去帮忙，也可以躲开不管——土匪不追猫、也伤不到猫。
 
-![Bandits in the yard](screenshots/04-bandits-yard.png)
-![Grandma down](screenshots/05-grandma-down.png)
+![院子里的土匪](screenshots/04-bandits-yard.png)
+![奶奶倒下](screenshots/05-grandma-down.png)
 
-The two modes are mutually exclusive: starting one quietly ends the other.
+两种模式互斥：开一个，另一个会自动收掉。
 
-## Design notes
+## 设计上的几个坚持
 
-- The cat is always drawn four-legged, crawling — no floating or upright cat.
-- No death, no failure screen, no blood: this is a kid's game. Getting caught just means the cat is shoved around.
-- Doors, walls, stairs and furniture all have collision, and enemies path around them.
-- Zombies and bandits enter the house only through the real doorways.
+- 猫永远是四脚着地爬行的姿态，不会飘、不会站起来。
+- 没有死亡、没有失败画面、没有血：这是给孩子玩的，被抓到最多就是被推来推去。
+- 门、墙、楼梯、家具都有碰撞，敌人会绕着走，只从真正的门口进屋。
+- 二楼是绝对安全区。
 
-## Tech
+## 技术
 
 | | |
 |---|---|
-| File | `index.html`, ~4,400 lines, 180 KB |
-| Dependencies | none |
-| Art | Canvas 2D primitives, no sprite sheets |
-| Audio | WebAudio synthesis (SFX bus + music bus, compressor, 104 / 152 BPM themes) |
-| Build | none — open the file |
+| 文件 | `index.html`，约 4400 行，180 KB |
+| 依赖 | 无 |
+| 画面 | Canvas 2D 几何绘制，无图集 |
+| 声音 | WebAudio 合成（音效总线 + 音乐总线、压缩器、104 / 152 BPM 两套曲子） |
+| 构建 | 不需要，直接打开 |
 
-## License
+## 许可
 
-MIT. Take it, remix it, give it to your own kids.
+MIT，随便拿去改、拿去给自己的孩子玩。
 
 ---
 
-Made for one small boy who wanted a cat that could climb to the top of the cat tree.
+做给一个想要「能爬到猫爬架顶上的猫」的小男孩。
