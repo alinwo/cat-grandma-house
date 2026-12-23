@@ -5343,12 +5343,16 @@ function v3scene(g, shk){
 var GLX = (function(){
   var gl = null, cvs = null, ok = false, dead = false;
   var W = 960, H = 600;
+  // 渲染分辨率随视口走，再乘一个超采样系数（相当于 SSAA 抗锯齿，边缘不再锯齿）
+  var IS_MOB = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '');
+  var SS_MIN = IS_MOB ? 1.0 : 1.3, PIX_CAP = IS_MOB ? 1.15e6 : 2.4e6;
   var progS = null, progD = null, progB = null, progBl = null, progC = null, progK = null, progV = null;
   var fbS = null, texS = null, depS = null, hdr = true;
   var fbSh = null, texSh = null, texShC = null, SHM = 1024;
   var blA = null, blB = null, texBlA = null, texBlB = null, bW = 1, bH = 1;
   var quadVBO = null, quadVAO = null;
   var whiteTex = null;
+  var allocT = null;
   var worlds = {}, spr = {}, sprDyn = {};
   var dynBuf = null, dynVAO = null, dynCap = 4096;
   var tmpCv = document.createElement('canvas'), tmpCtx = tmpCv.getContext('2d');
@@ -5423,6 +5427,8 @@ var GLX = (function(){
     'uniform vec3 uLampPos; uniform vec3 uLampCol; uniform float uLampOn;',
     'uniform sampler2D uShadow; uniform sampler2D uTex; uniform float uUseTex; uniform float uShadowOn;',
     'uniform float uFogDen; uniform vec3 uFogCol; uniform vec3 uCamPos;',
+    'uniform float uWinOn; uniform vec3 uWinPos; uniform vec3 uWinCol;',
+    'uniform vec4 uRoom; uniform float uCeil; uniform float uIndoor;',
     'uniform float uDbg; uniform float uTime;',
     'out vec4 oCol;',
     'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
@@ -5436,10 +5442,10 @@ var GLX = (function(){
     '    float row = floor(vUV.y / 46.0);',
     '    float arch = fract(vUV.x / 900.0 + h21(vec2(row, 7.0)));',
     '    float grain = fbm(vec2(vUV.x * 0.06, row * 5.7));',
-    '    float seam = smoothstep(0.0, 2.6, fract(vUV.y / 46.0)) * smoothstep(0.0, 2.6, 1.0 - fract(vUV.y / 46.0));',
-    '    float tone = 0.86 + 0.16 * h21(vec2(row, 3.0)) + 0.05 * arch;',
+    '    float seam = smoothstep(0.0, 3.2, fract(vUV.y / 46.0)) * smoothstep(0.0, 3.2, 1.0 - fract(vUV.y / 46.0));',
+    '    float tone = 0.78 + 0.30 * h21(vec2(row, 3.0)) + 0.06 * arch;',
     '    c = c * (0.90 + 0.14 * grain) * tone;',
-    '    c *= mix(0.42, 1.0, seam);',
+    '    c *= mix(0.30, 1.0, seam);',
     '  } else if (vMat > 1.5 && vMat < 2.5){                 // 厨房瓷砖',
     '    vec2 g = vUV / 66.0; vec2 fg = fract(g);',
     '    float seam = smoothstep(0.0, 0.05, fg.x) * smoothstep(0.0, 0.05, 1.0 - fg.x) *',
@@ -5455,8 +5461,8 @@ var GLX = (function(){
     '  } else if (vMat > 4.5 && vMat < 5.5){                 // 柏油马路',
     '    c = c * (0.88 + 0.22 * vn(vUV * 0.4));',
     '  } else if (vMat > 5.5 && vMat < 6.5){                 // 室内墙面：竖纹壁纸 + 踢脚线',
-    '    float st = smoothstep(0.9, 1.0, fract(vUV.x / 78.0));',
-    '    c = c * (0.97 + 0.05 * fbm(vP.xy * 0.7)) * (1.0 - 0.10 * st);',
+    '    float st = smoothstep(0.86, 1.0, fract(vUV.x / 52.0));',
+    '    c = c * (0.95 + 0.08 * fbm(vP.xy * 0.7)) * (1.0 - 0.17 * st);',
     '    if (vP.z < 15.0) c *= 0.55;',
     '    else if (vP.z < 24.0) c *= 0.72;',
     '    if (vP.z > 140.0) c *= 0.88;',
@@ -5477,6 +5483,11 @@ var GLX = (function(){
     '  return s / 9.0;',
     '}',
     'void main(){',
+    '  if (vMat > 12.4){                                  // 家具接地软阴影（径向衰减）',
+    '    float r = length((vUV - 0.5) * 2.0);',
+    '    float a = smoothstep(1.0, 0.30, r) * 0.42;',
+    '    oCol = vec4(0.05, 0.038, 0.028, a); return;',
+    '  }',
     '  if (vMat > 11.4){                                  // 亮着的电视屏：自发光 + 小鱼在游',
     '    float band = 0.80 + 0.20 * sin(vUV.y * 13.0 + uTime * 1.2);',
     '    vec3 base = vec3(0.13, 0.44, 0.60) * band;',
@@ -5510,12 +5521,27 @@ var GLX = (function(){
     '    vec3 Lv = uLampPos - vP; float dl = length(Lv) + 0.001;',
     '    col += uLampCol * alb * max(dot(N, Lv / dl), 0.0) * (1.0 / (1.0 + dl * dl / 70000.0));',
     '  }',
+    '  if (uWinOn > 0.5){                                 // 窗外天光：冷色补光，和暖灯光拉开层次',
+    '    vec3 Lw = uWinPos - vP; float dw = length(Lw) + 0.001;',
+    '    col += uWinCol * alb * max(dot(N, Lw / dw), 0.0) * (1.0 / (1.0 + dw * dw / 88000.0));',
+    '  }',
     '  vec3 Vd = normalize(uCamPos - vP);',
     '  vec3 Hh = normalize(uSunDir + Vd);',
     '  float sp = pow(max(dot(N, Hh), 0.0), 26.0) * 0.22 * sh;',
     '  col += uSunCol * sp * (vMat > 0.5 && vMat < 2.5 ? 1.0 : 0.35);',
     '  float fg = 1.0 - exp(-pow(vDep * uFogDen, 2.0));',
     '  col = mix(col, uFogCol, clamp(fg, 0.0, 0.7));',
+    '  if (uIndoor > 0.5){                                // 贴墙、贴地的环境光遮蔽（假 AO）',
+    '    float dwall = min(min(vP.x - uRoom.x, uRoom.z - vP.x), min(vP.y - uRoom.y, uRoom.w - vP.y));',
+    '    float aoW = mix(0.50, 1.0, clamp(dwall / 24.0, 0.0, 1.0));',
+    '    float aoz = min(vP.z, uCeil - vP.z);',
+    '    float aoF = mix(0.60, 1.0, clamp(aoz / 22.0, 0.0, 1.0));',
+    '    col *= mix(1.0, aoW * aoF, 0.92);',
+'    float cez = clamp(1.0 - (uCeil - vP.z) / 30.0, 0.0, 1.0);',
+    '    float dlp = length(vP.xy - uLampPos.xy);',
+    '    float pool = 1.0 + 1.55 * exp(-dlp * dlp / 3400.0);',
+    '    col += alb * vec3(0.34, 0.27, 0.19) * cez * (0.62 * pool);',
+    '  }',
     '  if (uUseTex > 0.5) col = col * 0.58 + alb * 0.20;   // 人物贴图别被户外强光洗白',
     '  oCol = vec4(col, 1.0);',
     '}'].join('\n');
@@ -5631,14 +5657,23 @@ var GLX = (function(){
       progV = prog(VS_QUAD, FS_DV);
     } catch (e){ console.error('[GLX]', e.message); dead = true; return false; }
     hdr = !!gl.getExtension('EXT_color_buffer_float');
-    // 场景目标
-    texS = tex2d(W, H, hdr ? gl.RGBA16F : gl.RGBA8, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE);
-    fbS = fbo(texS);
-    depS = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depS);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depS);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // 场景目标（可按视口大小重建）
+    function allocScene(w, h){
+      if (texS){ gl.deleteTexture(texS); texS = null; }
+      if (depS){ gl.deleteRenderbuffer(depS); depS = null; }
+      if (fbS){ gl.deleteFramebuffer(fbS); fbS = null; }
+      texS = tex2d(w, h, hdr ? gl.RGBA16F : gl.RGBA8, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE);
+      fbS = fbo(texS);
+      depS = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depS);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbS);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depS);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      W = w; H = h;
+    }
+    allocScene(W, H);
+    allocT = allocScene;
     // 泛光两张（1/4 分辨率）
     bW = Math.max(1, Math.floor(W / 4)); bH = Math.max(1, Math.floor(H / 4));
     texBlA = tex2d(bW, bH, hdr ? gl.RGBA16F : gl.RGBA8, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE);
@@ -5766,14 +5801,39 @@ var GLX = (function(){
       else if (m.floor === 'grass' && (b.z1 >= 170)) mat = 7;
       var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1, z0 = b.z0, z1 = b.z1;
       if (b.det === 'tv') tvb = { x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1 };
-      quad([x0, y0, z0, x0, z0], [x1, y0, z0, x1, z0], [x1, y0, z1, x1, z1], [x0, y0, z1, x0, z1], [0, -1, 0], col, mat);
-      quad([x1, y1, z0, x1, z0], [x0, y1, z0, x0, z0], [x0, y1, z1, x0, z1], [x1, y1, z1, x1, z1], [0, 1, 0], col, mat);
-      quad([x1, y0, z0, y0, z0], [x1, y1, z0, y1, z0], [x1, y1, z1, y1, z1], [x1, y0, z1, y0, z1], [1, 0, 0], col, mat);
-      quad([x0, y1, z0, y1, z0], [x0, y0, z0, y0, z0], [x0, y0, z1, y0, z1], [x0, y1, z1, y1, z1], [-1, 0, 0], col, mat);
-      if (z1 > 0) quad([x0, y0, z1, x0, y0], [x0, y1, z1, x0, y1], [x1, y1, z1, x1, y1], [x1, y0, z1, x1, y0], [0, 0, 1], col, mat);
+      // 家具顶边做 45° 倒角（墙不做）：箱子不再是死方块，边缘会吃到一道光
+      var br = 0, zt = z1;
+      if (mat !== 6 && z1 - z0 > 6){
+        br = Math.min(4.6, Math.min(x1 - x0, y1 - y0) * 0.22, (z1 - z0) * 0.22);
+        if (br < 1.2) br = 0;
+      }
+      if (br > 0) zt = z1 - br;
+      quad([x0, y0, z0, x0, z0], [x1, y0, z0, x1, z0], [x1, y0, zt, x1, zt], [x0, y0, zt, x0, zt], [0, -1, 0], col, mat);
+      quad([x1, y1, z0, x1, z0], [x0, y1, z0, x0, z0], [x0, y1, zt, x0, zt], [x1, y1, zt, x1, zt], [0, 1, 0], col, mat);
+      quad([x1, y0, z0, y0, z0], [x1, y1, z0, y1, z0], [x1, y1, zt, y1, zt], [x1, y0, zt, y0, zt], [1, 0, 0], col, mat);
+      quad([x0, y1, z0, y1, z0], [x0, y0, z0, y0, z0], [x0, y0, zt, y0, zt], [x0, y1, zt, y1, zt], [-1, 0, 0], col, mat);
+      if (br > 0){
+        var nx0 = x0 + br, nx1 = x1 - br, ny0 = y0 + br, ny1 = y1 - br, dg = 0.7071;
+        quad([x0, y0, zt, x0, zt], [x0, y1, zt, x0, zt], [nx0, ny1, z1, nx0, ny1], [nx0, ny0, z1, nx0, ny0], [-dg, 0, dg], col, mat);
+        quad([x1, y1, zt, x1, zt], [x1, y0, zt, x1, zt], [nx1, ny0, z1, nx1, ny0], [nx1, ny1, z1, nx1, ny1], [dg, 0, dg], col, mat);
+        quad([x1, y0, zt, y0, zt], [x0, y0, zt, y0, zt], [nx0, ny0, z1, nx0, ny0], [nx1, ny0, z1, nx1, ny0], [0, -dg, dg], col, mat);
+        quad([x0, y1, zt, y1, zt], [x1, y1, zt, y1, zt], [nx1, ny1, z1, nx1, ny1], [nx0, ny1, z1, nx0, ny1], [0, dg, dg], col, mat);
+        quad([nx0, ny0, z1, nx0, ny0], [nx0, ny1, z1, nx0, ny1], [nx1, ny1, z1, nx1, ny1], [nx1, ny0, z1, nx1, ny0], [0, 0, 1], col, mat);
+      } else if (z1 > 0){
+        quad([x0, y0, z1, x0, y0], [x0, y1, z1, x0, y1], [x1, y1, z1, x1, y1], [x1, y0, z1, x1, y0], [0, 0, 1], col, mat);
+      }
       if (z0 > 0.5) quad([x0, y0, z0, x0, y0], [x1, y0, z0, x1, y0], [x1, y1, z0, x1, y1], [x0, y1, z0, x0, y1], [0, 0, -1], col, mat);
       // 影子：沿阳光方向把箱体拉伸成凸多边形贴在地面
       if (z0 <= 2 && z1 >= 8 && z1 < 190){
+        // 接地软阴影：家具脚下的一圈柔和暗影，物体才真的“坐”在地上
+        var mgn = 20, zz = 1.6;
+        var qx0 = x0 - mgn, qx1 = x1 + mgn, qy0 = y0 - mgn, qy1 = y1 + mgn;
+        shadowArr.push(qx0, qy0, zz, 0, 0, 1, 1, 1, 1, 13, 0, 0,
+                       qx1, qy0, zz, 0, 0, 1, 1, 1, 1, 13, 1, 0,
+                       qx1, qy1, zz, 0, 0, 1, 1, 1, 1, 13, 1, 1,
+                       qx0, qy0, zz, 0, 0, 1, 1, 1, 1, 13, 0, 0,
+                       qx1, qy1, zz, 0, 0, 1, 1, 1, 1, 13, 1, 1,
+                       qx0, qy1, zz, 0, 0, 1, 1, 1, 1, 13, 0, 1);
         var sdx = -sunDir[0] / sunDir[2], sdy = -sunDir[1] / sunDir[2];
         var pts2 = [[x0, y0], [x1, y0], [x1, y1], [x0, y1],
                     [x0 + sdx * z1, y0 + sdy * z1], [x1 + sdx * z1, y0 + sdy * z1],
@@ -6009,6 +6069,13 @@ var GLX = (function(){
     if (cvs.width !== cv.width || cvs.height !== cv.height){
       cvs.width = cv.width; cvs.height = cv.height;
     }
+    // 渲染分辨率跟着视口走，并超采样 1.3 倍（合成时线性降采样 = 抗锯齿）
+    if (allocT){
+      var tw = Math.round(vpW * SS_MIN), th = Math.round(vpH * SS_MIN);
+      if (tw * th > PIX_CAP){ var kk = Math.sqrt(PIX_CAP / (tw * th)); tw = Math.round(tw * kk); th = Math.round(th * kk); }
+      tw = Math.max(2, tw | 0); th = Math.max(2, th | 0);
+      if (tw !== W || th !== H) allocT(tw, th);
+    }
     buildWorld(m);
     buildSunVP(m);
 
@@ -6129,6 +6196,15 @@ var GLX = (function(){
     gl.uniform1f(U.uFogDen, indoor ? 0.00052 : 0.00030);
     gl.uniform3f(U.uFogCol, indoor ? 0.06 : 0.56, indoor ? 0.045 : 0.62, indoor ? 0.032 : 0.72);
     gl.uniform3f(U.uCamPos, cam3.x, cam3.y, cam3.z);
+    // 环境光遮蔽用的房间范围 + 天花板高度（户外关掉）
+    if (U.uRoom) gl.uniform4f(U.uRoom, 0, 0, m.w, m.h);
+    if (U.uCeil) gl.uniform1f(U.uCeil, V3.wallH);
+    if (U.uIndoor) gl.uniform1f(U.uIndoor, indoor ? 1 : 0);
+    // 窗外天光：冷色补光
+    var winPos = cur === 'house2' ? [420, 52, 132] : [214, 46, 138];
+    if (U.uWinOn) gl.uniform1f(U.uWinOn, indoor ? 1 : 0);
+    if (U.uWinPos) gl.uniform3f(U.uWinPos, winPos[0], winPos[1], winPos[2]);
+    if (U.uWinCol) gl.uniform3f(U.uWinCol, 0.13, 0.17, 0.28);
     gl.uniform1f(U.uShadowOn, DBG.shadow ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texSh);
@@ -6398,7 +6474,7 @@ function draw(){
 
   // 立体模式：世界交给下面的 WebGL 画，这层只留屏幕特效（所以不能刷底色）
   var glok = false;
-  try { glok = state.v3 && GLX.frame(); } catch (e){ glok = false; }
+  try { glok = state.v3 && GLX.frame(); } catch (e){ glok = false; if (window.__glErr !== e){ window.__glErr = e; console.warn('[GLX frame]', e && e.message); } }
   if (cvsGl) cvsGl.style.opacity = glok ? '1' : '0';
   if (!glok){
     g.fillStyle = '#241c14';
@@ -6706,6 +6782,10 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
+
+
 
 
 
