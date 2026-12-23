@@ -1,0 +1,4263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>我是猫 · 奶奶的家</title>
+<style>
+  :root{
+    --cream:#fbf3e3; --wood:#a9702f; --ink:#3a2f24; --accent:#e8913c;
+    --card:rgba(252,246,235,.92);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#241c14;
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+    color:var(--ink);user-select:none}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+
+  /* ---------- HUD ---------- */
+  .hud{position:fixed;pointer-events:none;z-index:5}
+  #panel{left:14px;top:14px;width:212px;background:var(--card);border-radius:16px;
+    padding:12px 14px 10px;box-shadow:0 8px 22px rgba(40,24,8,.28);border:1px solid rgba(180,140,90,.35)}
+  #panel .who{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  #panel .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 4px rgba(232,145,60,.18)}
+  #panel .who b{font-size:13px;letter-spacing:.5px}
+  #panel .who span{font-size:11px;color:#8b7a63;margin-left:auto}
+  .bar{margin:6px 0 8px}
+  .bar .k{display:flex;justify-content:space-between;font-size:11px;color:#7d6c56;margin-bottom:3px}
+  .bar .track{height:8px;border-radius:6px;background:#e8ddc8;overflow:hidden}
+  .bar .fill{height:100%;border-radius:6px;transition:width .25s ease}
+  .f1{background:linear-gradient(90deg,#f2a85a,#e8893c)}
+  .f2{background:linear-gradient(90deg,#7fc7a5,#59a985)}
+  .f3{background:linear-gradient(90deg,#a8a2e0,#8680cc)}
+
+  #where{right:14px;top:14px;background:var(--card);border-radius:14px;padding:9px 14px;
+    font-size:12.5px;box-shadow:0 8px 22px rgba(40,24,8,.24);border:1px solid rgba(180,140,90,.3);
+    text-align:right;line-height:1.5}
+  #where b{font-size:14px;display:block;letter-spacing:.6px}
+  #where em{font-style:normal;color:#9a7a4e}
+
+  #hint{left:50%;bottom:22px;transform:translateX(-50%);background:rgba(38,27,16,.9);
+    color:#f7ead2;border-radius:999px;padding:9px 20px;font-size:13.5px;letter-spacing:.4px;
+    box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .18s;white-space:nowrap}
+  #hint.on{opacity:1}
+  #hint kbd{background:#f7ead2;color:#2b2014;border-radius:6px;padding:1px 7px;font-size:12px;
+    font-family:inherit;font-weight:700;margin-right:6px}
+
+  #toast{left:50%;top:76px;transform:translate(-50%,-8px);background:rgba(255,250,240,.97);
+    border:1px solid rgba(200,160,110,.6);color:#4a3a28;border-radius:12px;padding:8px 18px;
+    font-size:13px;box-shadow:0 8px 20px rgba(60,36,10,.22);opacity:0;transition:all .22s;
+    max-width:76vw;text-align:center;line-height:1.5}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  #zbtn{position:fixed;right:16px;top:46%;transform:translateY(-50%);z-index:9;
+    cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:2px;color:#ffeae2;
+    background:linear-gradient(180deg,#a8332a,#6d1f1a);border:2px solid rgba(255,140,110,.55);
+    border-radius:16px;padding:14px 18px;min-width:104px;text-align:center;line-height:1.3;
+    box-shadow:0 12px 26px rgba(40,6,4,.5),inset 0 1px 0 rgba(255,255,255,.2);
+    transition:transform .12s,filter .2s,background .3s;animation:zpulse 2.2s infinite}
+  #tbtn{position:fixed;right:16px;top:46%;margin-top:112px;transform:translateY(-50%);z-index:9;
+    cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:2px;color:#fff2d8;
+    background:linear-gradient(180deg,#7a5a20,#4a3510);border:2px solid rgba(230,190,110,.55);
+    border-radius:16px;padding:12px 16px;min-width:104px;text-align:center;line-height:1.3;
+    box-shadow:0 12px 26px rgba(30,20,4,.45),inset 0 1px 0 rgba(255,255,255,.18);
+    transition:transform .12s,filter .2s,background .3s}
+  #zbtn:hover,#tbtn:hover{filter:brightness(1.16)}
+  #zbtn:active,#tbtn:active{transform:translateY(-50%) scale(.95)}
+  #zbtn i,#tbtn i{display:block;font-size:24px;font-style:normal;margin-bottom:3px;line-height:1}
+  #zbtn small,#tbtn small{display:block;font-size:9.5px;font-weight:400;letter-spacing:1px;opacity:.72;margin-top:3px}
+  #zbtn.on{background:linear-gradient(180deg,#2f7a58,#1c4433);border-color:rgba(150,255,205,.6);
+    animation:gpulse 2.2s infinite}
+  #tbtn.on{background:linear-gradient(180deg,#2f7a58,#1c4433);border-color:rgba(150,255,205,.6)}
+  @keyframes zpulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(226,64,44,.55),0 12px 26px rgba(40,6,4,.5)}
+    50%{box-shadow:0 0 0 14px rgba(226,64,44,0),0 12px 26px rgba(40,6,4,.5)}
+  }
+  @keyframes gpulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(46,200,140,.5),0 12px 26px rgba(6,30,20,.5)}
+    50%{box-shadow:0 0 0 14px rgba(46,200,140,0),0 12px 26px rgba(6,30,20,.5)}
+  }
+  @media (max-width:720px){ #zbtn{right:8px;padding:10px 12px;min-width:82px;font-size:12px} #zbtn i{font-size:19px}
+    #tbtn{right:8px;padding:9px 10px;min-width:82px;font-size:12px;margin-top:96px} #tbtn i{font-size:17px} }
+
+  #keys{right:14px;bottom:16px;font-size:11.5px;color:#e3d3b8;text-align:right;line-height:1.7;
+    text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:.9}
+  #keys kbd{background:rgba(255,248,235,.9);color:#3a2d1e;border-radius:5px;padding:0 5px;font-family:inherit}
+
+  /* ---------- 开场 / 结束 ---------- */
+  #veil{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 30%,#3a2b1c 0%,#1d150e 70%);transition:opacity .5s}
+  #veil.hide{opacity:0;pointer-events:none}
+  #card{width:min(560px,88vw);background:linear-gradient(180deg,#fdf7ec,#f6ecd8);border-radius:24px;
+    padding:34px 36px 26px;box-shadow:0 30px 70px rgba(0,0,0,.45);text-align:center;
+    border:1px solid rgba(210,170,120,.6);position:relative}
+  #card:after{content:"";position:absolute;inset:9px;border-radius:18px;
+    border:1px dashed rgba(190,150,100,.45);pointer-events:none}
+  #card h1{margin:0 0 4px;font-size:31px;letter-spacing:5px;color:#5d3f22}
+  #card h2{margin:0 0 18px;font-size:12.5px;letter-spacing:3px;color:#a98a60;font-weight:400}
+  #card p{margin:8px 0;font-size:13.5px;line-height:1.85;color:#5b4834}
+  #card .kbdline{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:16px 0 6px;
+    font-size:12.5px;color:#6a5540}
+  #card .kbdline span{display:flex;align-items:center;gap:6px}
+  #card .kbdline b{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;
+    background:#fff;border:1px solid #d8c3a2;box-shadow:0 2px 0 #d8c3a2;font-size:11.5px}
+  #start{margin-top:20px;border:0;cursor:pointer;font-family:inherit;font-size:15px;letter-spacing:2px;
+    color:#fff8ec;background:linear-gradient(180deg,#e89551,#d97a2c);border-radius:999px;
+    padding:12px 40px;box-shadow:0 8px 18px rgba(190,110,40,.4),inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .12s}
+  #start:active{transform:translateY(2px) scale(.99)}
+  #paw{font-size:22px;letter-spacing:6px;color:#c9a675;margin-bottom:10px}
+  @media (max-width:720px){
+    #panel{width:170px;padding:9px 10px 7px}
+    #card{padding:24px 20px 20px}
+    #card h1{font-size:24px}
+    #keys{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+
+<div class="hud" id="panel">
+  <div class="who"><i class="dot"></i><b id="pname">橘小满</b><span id="pmood">心情不错</span></div>
+  <div class="bar"><div class="k"><span>饱食</span><span id="v1">78</span></div>
+    <div class="track"><div class="fill f1" id="b1" style="width:78%"></div></div></div>
+  <div class="bar"><div class="k"><span>精力</span><span id="v2">82</span></div>
+    <div class="track"><div class="fill f2" id="b2" style="width:82%"></div></div></div>
+  <div class="bar" style="margin-bottom:2px"><div class="k"><span>心情</span><span id="v3">70</span></div>
+    <div class="track"><div class="fill f3" id="b3" style="width:70%"></div></div></div>
+</div>
+
+<div class="hud" id="where"><b id="mname">奶奶家 · 一楼</b><em id="found">发现 0 / 24</em></div>
+<div class="hud" id="hint"><kbd>E</kbd><span id="hintTxt">看看</span></div>
+<div class="hud" id="toast"></div>
+<button id="zbtn"><i>🧟</i>生化危机<small>点击触发</small></button>
+<button id="tbtn"><i>🪓</i>土匪<small>点击触发</small></button>
+<div class="hud" id="keys">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动 · <kbd>Shift</kbd> 小跑</div>
+  <div><kbd>E</kbd> 互动 · <kbd>A</kbd> 挥爪打丧尸/土匪 · <kbd>空格</kbd> 喵 · <kbd>M</kbd> 音乐</div>
+</div>
+
+<div id="veil">
+  <div id="card">
+    <div id="paw">🐾</div>
+    <h1>我是猫</h1>
+    <h2>奶 奶 的 家</h2>
+    <p>我是一只橘猫，叫橘小满。<br>今天奶奶在客厅织毛衣，我想把整栋房子都逛一遍——<br>楼上、楼下，还有门外那个有看门狗的院子。</p>
+    <div class="kbdline">
+      <span><b>WASD</b> 走路</span>
+      <span><b>E</b> 闻一闻 / 按一按</span>
+      <span><b>A</b> 挥爪</span>
+      <span><b>空格</b> 喵</span>
+    </div>
+    <button id="start">开 始 探 险</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ============================================================
+// 0. 画布与坐标
+// ============================================================
+var LW = 960, LH = 600;
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var vw = 1, vh = 1, dpr = 1, scale = 1, ox = 0, oy = 0;
+
+function resize(){
+  vw = window.innerWidth; vh = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.max(1, Math.floor(vw * dpr));
+  cv.height = Math.max(1, Math.floor(vh * dpr));
+  cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+  scale = Math.min(vw / LW, vh / LH);
+  ox = (vw - LW * scale) / 2;
+  oy = (vh - LH * scale) / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+function rnd(a, b){ return a + Math.random() * (b - a); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function rr(g, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// ============================================================
+// 1. 音效（全部现场合成，不依赖外部文件）
+// ============================================================
+var AC = null, master = null, busSfx = null, busAmb = null, comp = null;
+var TN = { g: null, lp: null, o1: null, o2: null, heartT: 0, birdT: 3.6, windT: 12, creakT: 14 };
+
+function audioInit(){
+  if (AC) return;
+  try{
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    AC = new Ctor();
+    comp = AC.createDynamicsCompressor();
+    try{
+      comp.threshold.value = -20; comp.knee.value = 16; comp.ratio.value = 5;
+      comp.attack.value = 0.003; comp.release.value = 0.2;
+    }catch(e){}
+    master = AC.createGain(); master.gain.value = 0.34;
+    busSfx = AC.createGain(); busSfx.gain.value = 1;
+    busAmb = AC.createGain(); busAmb.gain.value = 0.9;
+    busSfx.connect(master); busAmb.connect(master);
+    master.connect(comp); comp.connect(AC.destination);
+    if (AC.state === 'suspended' && AC.resume) AC.resume();
+    musicInit();
+    makeTension();
+  }catch(e){ AC = null; }
+}
+
+// —— 基础发生器：单音 / 噪声（可扫频）/ 闷击 / 金属 / 木裂 / 低吼 / 心跳 ——
+function tone(freq, dur, type, vol, slideTo, delay, dest){
+  if (!AC) return;
+  var t0 = AC.currentTime + (delay || 0);
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0004, vol || 0.2), t0 + Math.min(0.02, dur * 0.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(dest || busSfx);
+  o.start(t0); o.stop(t0 + dur + 0.04);
+}
+
+function noise(dur, vol, freq, delay, q, f2, type, dest){
+  if (!AC) return;
+  var t0 = AC.currentTime + (delay || 0);
+  var len = Math.max(1, Math.floor(AC.sampleRate * dur));
+  var buf = AC.createBuffer(1, len, AC.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = AC.createBufferSource(); src.buffer = buf;
+  var f = AC.createBiquadFilter(); f.type = type || 'bandpass';
+  f.frequency.setValueAtTime(freq || 1200, t0);
+  f.Q.value = q == null ? 0.8 : q;
+  if (f2) f.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + dur);
+  var g = AC.createGain(); g.gain.value = vol || 0.2;
+  src.connect(f); f.connect(g); g.connect(dest || busSfx);
+  src.start(t0);
+}
+
+function thud(freq, dur, vol, delay){
+  var f = freq || 88, d = dur || 0.18, v = vol || 0.14;
+  tone(f, d, 'sine', v, f * 0.42, delay);
+  noise(d * 0.8, v * 0.55, 250, delay, 0.7, 110, 'lowpass');
+}
+
+function clink(vol, delay){
+  var v = vol || 0.06;
+  tone(2100, 0.05, 'triangle', v, 1600, delay);
+  tone(3150, 0.045, 'triangle', v * 0.55, 2400, (delay || 0) + 0.02);
+}
+
+function bang(d){
+  thud(84, 0.15, 0.16, d);
+  noise(0.1, 0.13, 230, d, 0.8, 110, 'lowpass');
+  noise(0.06, 0.05, 1400, (d || 0) + 0.012, 2.2, 2100);
+}
+
+function creak(dur, vol, f0, f1, delay, q){
+  var d = dur || 0.5, v = vol || 0.08;
+  noise(d, v, f0 || 220, delay, q == null ? 3 : q, f1 || 520);
+  tone(f0 || 180, d * 0.85, 'sawtooth', v * 0.3, f1 || 420, delay);
+}
+
+function growl(vol, dur, freq, delay){
+  if (!AC) return;
+  var t0 = AC.currentTime + (delay || 0);
+  var d = dur || 0.9;
+  var o = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+  var lfo = AC.createOscillator(), lg = AC.createGain();
+  o.type = 'sawtooth'; o.frequency.value = freq || 76;
+  lfo.type = 'sine'; lfo.frequency.value = rnd(6, 11); lg.gain.value = 7;
+  lfo.connect(lg); lg.connect(o.frequency);
+  lp.type = 'lowpass'; lp.frequency.value = 430;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol || 0.07), t0 + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(lp); lp.connect(g); g.connect(busSfx);
+  o.start(t0); o.stop(t0 + d + 0.06);
+  lfo.start(t0); lfo.stop(t0 + d + 0.06);
+}
+
+function heartbeat(v){
+  var k = v || 0.12;
+  tone(62, 0.13, 'sine', k, 42);
+  tone(50, 0.15, 'sine', k * 0.75, 36, 0.16);
+  noise(0.09, k * 0.28, 170, 0, 0.6, 90, 'lowpass');
+}
+
+// —— 紧张感底噪：随危险程度变厚变快 ——
+function makeTension(){
+  if (!AC || TN.g) return;
+  var o1 = AC.createOscillator(), o2 = AC.createOscillator();
+  var lp = AC.createBiquadFilter(), g = AC.createGain();
+  var lfo = AC.createOscillator(), lg = AC.createGain();
+  var sh = AC.createOscillator(), shg = AC.createGain();
+  o1.type = 'sawtooth'; o1.frequency.value = 44;
+  o2.type = 'sine'; o2.frequency.value = 31;
+  lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 1.1;
+  g.gain.value = 0.0001;
+  lfo.type = 'sine'; lfo.frequency.value = 0.34; lg.gain.value = 90;
+  lfo.connect(lg); lg.connect(lp.frequency);
+  sh.type = 'sine'; sh.frequency.value = 5.4; shg.gain.value = 2.4;
+  sh.connect(shg); shg.connect(o1.frequency);
+  o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(busAmb);
+  o1.start(); o2.start(); lfo.start(); sh.start();
+  TN.g = g; TN.lp = lp; TN.o1 = o1; TN.o2 = o2;
+}
+
+function tension(v){
+  if (!AC) return;
+  makeTension();
+  if (!TN.g) return;
+  var k = clamp(v, 0, 1);
+  if (TN.lvl != null && Math.abs(k - TN.lvl) < 0.03) return;
+  TN.lvl = k;
+  TN.g.gain.setTargetAtTime(0.0001 + k * 0.085, AC.currentTime, 0.35);
+  TN.lp.frequency.setTargetAtTime(220 + k * 620, AC.currentTime, 0.4);
+  TN.o1.frequency.setTargetAtTime(44 + k * 26, AC.currentTime, 0.5);
+}
+
+// —— 猫 ——
+function sfxMeow(pitch, soft){
+  if (!AC) return;
+  var p = pitch || 1, v = soft ? 0.06 : 0.11;
+  tone(500 * p, 0.12, 'sawtooth', v, 780 * p);
+  tone(780 * p, 0.16, 'sawtooth', v * 0.82, 430 * p, 0.09);
+  tone(1500 * p, 0.06, 'triangle', v * 0.32, 1080 * p, 0.02);
+}
+function sfxTrill(){
+  if (!AC) return;
+  var p = rnd(1.05, 1.35);
+  tone(420 * p, 0.07, 'sawtooth', 0.085, 720 * p);
+  tone(720 * p, 0.06, 'sawtooth', 0.065, 400 * p, 0.07);
+  tone(560 * p, 0.11, 'triangle', 0.045, 900 * p, 0.13);
+}
+function sfxHiss(){
+  if (!AC) return;
+  noise(0.5, 0.12, 3200, 0, 1.5, 5400, 'highpass');
+  noise(0.34, 0.06, 1800, 0.04, 0.9, 3000);
+  tone(240, 0.4, 'sawtooth', 0.028, 118, 0.05);
+}
+function sfxPurr(){
+  if (!AC) return;
+  var d = 1.3;
+  tone(57, d, 'sine', 0.1, 51);
+  tone(71, d * 0.9, 'sine', 0.055, 62, 0.05);
+  for (var i = 0; i < 5; i++) tone(86, 0.12, 'triangle', 0.02, 70, i * 0.18);
+  noise(d * 0.8, 0.032, 330, 0, 2.2, 220, 'lowpass');
+}
+function sfxClaw(){
+  if (!AC) return;
+  noise(0.07, 0.05, 700, 0, 2.4, 1500);
+  noise(0.05, 0.032, 1300, 0.05, 3.0, 2200);
+}
+function sfxJump(){
+  if (!AC) return;
+  noise(0.22, 0.06, 380, 0, 0.9, 1400);
+  tone(320, 0.2, 'sine', 0.032, 640);
+}
+function sfxLand(soft, delay){
+  if (!AC) return;
+  if (soft){ thud(64, 0.15, 0.08, delay); noise(0.09, 0.04, 480, delay, 0.8, 190, 'lowpass'); }
+  else { thud(76, 0.17, 0.15, delay); noise(0.11, 0.055, 520, delay, 0.8, 200, 'lowpass'); }
+}
+
+// —— 环境与物件 ——
+function sfxStep(){
+  if (!AC) return;
+  var surf = 'wood';
+  if (cur === 'yard') surf = 'grass';
+  else if (cur === 'house1' && cat.x > 786 && cat.y < 560) surf = 'tile';
+  if (surf === 'tile'){ noise(0.045, 0.048, 1700, 0, 2.0); clink(0.018); }
+  else if (surf === 'grass'){ noise(0.06, 0.042, 420, 0, 1.2, 250, 'lowpass'); }
+  else { noise(0.05, 0.048, 950, 0, 1.6); tone(150, 0.05, 'sine', 0.018, 108); }
+}
+function sfxClink(){
+  clink(0.05, 0.02);
+  tone(520, 0.06, 'sine', 0.02, 420, 0.03);
+}
+function sfxDing(){
+  if (!AC) return;
+  tone(880, 0.12, 'triangle', 0.12);
+  tone(1320, 0.16, 'triangle', 0.092, 1180, 0.06);
+  tone(1760, 0.22, 'sine', 0.048, null, 0.1);
+  noise(0.24, 0.016, 4200, 0.02, 1.8, 6200, 'highpass');
+}
+function sfxTv(on){
+  if (!AC) return;
+  if (on){
+    noise(0.5, 0.075, 1800, 0, 0.5, 4200, 'highpass');
+    tone(2400, 0.05, 'square', 0.028, 900);
+    tone(60, 0.45, 'sine', 0.028, 50, 0.12);
+  } else {
+    tone(1200, 0.05, 'square', 0.045, 300);
+    noise(0.16, 0.045, 2400, 0, 0.5, 700, 'highpass');
+  }
+}
+function sfxFridge(){
+  if (!AC) return;
+  tone(150, 0.22, 'sine', 0.07, 92);
+  noise(0.3, 0.055, 430, 0.03, 0.7, 260, 'lowpass');
+  clink(0.045, 0.16);
+  tone(240, 0.55, 'sawtooth', 0.012, 198, 0.22);
+}
+function sfxBark(growlToo){
+  if (!AC) return;
+  tone(200, 0.1, 'square', 0.095, 116);
+  noise(0.09, 0.045, 220, 0, 1.2, 120, 'lowpass');
+  tone(214, 0.1, 'square', 0.085, 124, 0.17);
+  if (growlToo !== false) growl(0.05, 0.55, 62, 0.12);
+}
+function sfxBird(){
+  if (!AC) return;
+  var p = rnd(1, 1.6), n = 3 + Math.floor(Math.random() * 3);
+  for (var i = 0; i < n; i++){
+    tone(2400 * p, 0.05, 'triangle', 0.038, 3200 * p, i * 0.075);
+    tone(3200 * p, 0.04, 'triangle', 0.024, 2400 * p, i * 0.075 + 0.05);
+  }
+}
+function sfxRustle(vol){
+  var v = vol || 0.06;
+  noise(0.18, v, 2200, 0, 1.6, 4200, 'highpass');
+  noise(0.1, v * 0.65, 1200, 0.09, 1.4, 2600);
+}
+function sfxPounce(){
+  tone(700, 0.06, 'sine', 0.055, 1200);
+  noise(0.12, 0.045, 500, 0.03, 1.0, 190, 'lowpass');
+}
+function sfxLap(){
+  if (!AC) return;
+  for (var i = 0; i < 3; i++){
+    noise(0.08, 0.045, 700, i * 0.14, 1.8, 350);
+    tone(320, 0.1, 'sine', 0.018, 200, i * 0.14);
+  }
+}
+function sfxSlurp(){
+  if (!AC) return;
+  for (var i = 0; i < 4; i++){
+    noise(0.09, 0.05, 900 + i * 170, i * 0.11, 1.4, 300);
+    tone(185 + i * 28, 0.1, 'sine', 0.018, 120, i * 0.11);
+  }
+}
+function sfxBreath(){
+  noise(0.7, 0.024, 270, 0, 0.5, 160, 'lowpass');
+  noise(0.5, 0.016, 200, 0.8, 0.4, 120, 'lowpass');
+}
+function sfxClick(){
+  tone(640, 0.04, 'square', 0.035, 380);
+  noise(0.03, 0.028, 2400, 0, 2.0);
+}
+function sfxRelief(){
+  if (!AC) return;
+  tone(520, 0.18, 'sine', 0.06, 620);
+  tone(780, 0.3, 'sine', 0.045, 700, 0.12);
+  noise(0.3, 0.012, 3800, 0.1, 1.6, 5400, 'highpass');
+}
+
+// —— 木门 / 转场 ——
+function sfxDoor(){
+  creak(0.6, 0.08, 180, 460, 0, 3.2);
+  clink(0.028, 0.55);
+  thud(70, 0.14, 0.05, 0.62);
+}
+function sfxWhoosh(){
+  noise(0.5, 0.075, 500, 0, 0.6, 1800);
+  tone(180, 0.4, 'sine', 0.026, 520, 0.05);
+}
+
+// —— 生化危机 ——
+function sfxMoan(){
+  if (!AC) return;
+  var b = rnd(0.8, 1.2);
+  tone(112 * b, 0.72, 'sawtooth', 0.045, 66 * b);
+  tone(172 * b, 0.5, 'square', 0.02, 96 * b, 0.1);
+  noise(0.55, 0.026, 900, 0.05, 0.6, 400);
+  tone(48 * b, 0.8, 'sine', 0.026, 38 * b, 0.15);
+}
+function sfxKnock(){
+  if (!AC) return;
+  bang(0); bang(0.2); bang(0.42);
+  creak(0.5, 0.042, 260, 520, 0.1, 2.6);
+  tone(58, 0.3, 'sine', 0.08, 40, 0);
+}
+function sfxSplit(){
+  if (!AC) return;
+  noise(0.3, 0.1, 900, 0, 1.1, 3000);
+  creak(0.45, 0.06, 300, 700, 0.05, 3.4);
+  tone(120, 0.2, 'square', 0.04, 60, 0.1);
+}
+function sfxScare(){
+  if (!AC) return;
+  tone(880, 0.1, 'sawtooth', 0.08, 560);
+  tone(300, 0.42, 'sawtooth', 0.06, 80, 0.06);
+  noise(0.4, 0.08, 700, 0, 0.7, 2300);
+  thud(52, 0.3, 0.12, 0.02);
+  heartbeat(0.14);
+}
+function sfxHorde(){
+  if (!AC) return;
+  for (var i = 0; i < 7; i++){
+    var b = rnd(0.74, 1.26);
+    tone(98 * b, 0.95, 'sawtooth', 0.018, 62 * b, i * 0.07);
+  }
+  noise(1.3, 0.045, 300, 0, 0.4, 720);
+  thud(42, 0.85, 0.08, 0);
+}
+// 猫挥爪
+function sfxSwish(){
+  if (!AC) return;
+  noise(0.13, 0.1, 520, 0, 1.6, 2600, 'bandpass');
+  noise(0.09, 0.05, 2200, 0.03, 2.4, 900, 'highpass');
+  tone(300, 0.1, 'triangle', 0.02, 620);
+}
+// 打中丧尸
+function sfxHurt(){
+  if (!AC) return;
+  thud(96, 0.11, 0.11, 0);
+  noise(0.12, 0.09, 620, 0.01, 1.1, 240);
+  tone(180, 0.16, 'sawtooth', 0.05, 92, 0.02);
+  tone(320, 0.08, 'square', 0.026, 150, 0.03);
+}
+// 打倒一只
+function sfxZdown(){
+  if (!AC) return;
+  tone(150, 0.34, 'sawtooth', 0.06, 62, 0);
+  tone(70, 0.4, 'sine', 0.07, 44, 0.06);
+  noise(0.3, 0.07, 380, 0.04, 0.8, 150, 'lowpass');
+  thud(60, 0.28, 0.12, 0.12);
+  tone(980, 0.16, 'triangle', 0.05, 1320, 0.18);
+}
+// 奶奶被撞倒
+function sfxGranDown(){
+  if (!AC) return;
+  tone(420, 0.28, 'sawtooth', 0.055, 150);
+  noise(0.3, 0.06, 700, 0.02, 1.2, 260, 'lowpass');
+  thud(52, 0.36, 0.14, 0.1);
+  tone(1260, 0.24, 'triangle', 0.03, 900, 0.16);
+}
+// 土匪的粗嗓门吆喝
+function sfxShout(){
+  if (!AC) return;
+  tone(150, 0.18, 'sawtooth', 0.06, 104);
+  tone(210, 0.14, 'square', 0.035, 148, 0.06);
+  noise(0.24, 0.05, 430, 0.02, 1.0, 170, 'lowpass');
+}
+// 木棍敲在骨头/门板上
+function sfxStick(){
+  if (!AC) return;
+  noise(0.14, 0.06, 1500, 0, 1.4, 600, 'bandpass');
+  tone(520, 0.12, 'triangle', 0.05, 320);
+  thud(70, 0.16, 0.08, 0.03);
+}
+
+// —— 环境音调度（每帧调用） ——
+function audioUpdate(dt){
+  if (!AC) return;
+  if (cur === 'yard'){
+    TN.birdT -= dt;
+    if (TN.birdT <= 0){ TN.birdT = rnd(3.4, 8.5); sfxBird(); }
+    TN.windT -= dt;
+    if (TN.windT <= 0){ TN.windT = rnd(10, 22); noise(2.4, 0.011, 340, 0, 0.35, 170, 'lowpass'); }
+  } else {
+    TN.creakT -= dt;
+    if (TN.creakT <= 0){ TN.creakT = rnd(15, 32); creak(0.55, 0.02, 190, 360, 0, 3.0); }
+  }
+  if (!state.zombie){ tension(0); MUS.inten = 0; musicTick(); return; }
+  var inHouse = cur !== 'yard';
+  var nearD = 1e9;
+  for (var zi = 0; zi < horde.length; zi++){
+    if (horde[zi].gone) continue;
+    var d2 = Math.hypot(horde[zi].x - cat.x, horde[zi].y - cat.y);
+    if (d2 < nearD) nearD = d2;
+  }
+  if (cur === 'house1'){
+    for (var izd = 0; izd < indoorZ.length; izd++){
+      var d3 = Math.hypot(indoorZ[izd].x - cat.x, indoorZ[izd].y - cat.y);
+      if (d3 < nearD) nearD = d3;
+    }
+  }
+  var lvl = inHouse ? clamp(0.26 + state.doorCrack * 0.13, 0, 0.82)
+                    : clamp(0.95 - nearD / 620, 0.12, 1);
+  tension(lvl);
+  MUS.inten = lvl;
+  musicTick();
+  if ((!inHouse || cur === 'house1') && nearD < 340){
+    TN.heartT -= dt;
+    if (TN.heartT <= 0){
+      TN.heartT = 0.26 + nearD / 340 * 1.0;
+      heartbeat(0.05 + clamp(1 - nearD / 320, 0, 1) * 0.12);
+    }
+  } else {
+    TN.heartT = 0;
+  }
+}
+
+// ============================================================
+// 1b. 背景音乐：两套程序化配乐，日常舒缓 / 危机激烈
+// ============================================================
+var MUS = {
+  on: true, mode: 'calm', inten: 0, calm: null, crisis: null,
+  CALM_V: 0.55, Z_V: 0.88,
+  c: { step: 0, next: 0, bpm: 104 },
+  z: { step: 0, next: 0, bpm: 152 }
+};
+
+function musicInit(){
+  if (!AC || MUS.calm) return;
+  MUS.calm = AC.createGain(); MUS.calm.gain.value = 0; MUS.calm.connect(master);
+  MUS.crisis = AC.createGain(); MUS.crisis.gain.value = 0; MUS.crisis.connect(master);
+}
+
+function musicMode(m){
+  if (!AC) return;
+  musicInit();
+  MUS.mode = m;
+  var t = AC.currentTime;
+  if (m === 'crisis'){
+    MUS.crisis.gain.setTargetAtTime(MUS.on ? MUS.Z_V : 0, t, 0.35);
+    MUS.calm.gain.setTargetAtTime(0, t, 0.3);
+    MUS.z.next = t + 0.04; MUS.z.step = 0;
+  } else {
+    MUS.calm.gain.setTargetAtTime(MUS.on ? MUS.CALM_V : 0, t, 0.4);
+    MUS.crisis.gain.setTargetAtTime(0, t, 0.3);
+    MUS.c.next = t + 0.04; MUS.c.step = 0;
+  }
+}
+
+function musicToggle(){
+  MUS.on = !MUS.on;
+  if (!AC) return MUS.on;
+  musicInit();
+  var t = AC.currentTime;
+  MUS.calm.gain.setTargetAtTime((MUS.on && MUS.mode === 'calm') ? MUS.CALM_V : 0, t, 0.3);
+  MUS.crisis.gain.setTargetAtTime((MUS.on && MUS.mode === 'crisis') ? MUS.Z_V : 0, t, 0.3);
+  if (MUS.on){
+    MUS.c.next = t + 0.05; MUS.c.step = 0;
+    MUS.z.next = t + 0.05; MUS.z.step = 0;
+  }
+  return MUS.on;
+}
+
+// —— 乐器 ——
+function padTone(f, dur, vol, delay, dest){
+  if (!AC) return;
+  var t0 = AC.currentTime + (delay || 0);
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), t0 + Math.min(0.55, dur * 0.45));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(dest || busAmb);
+  o.start(t0); o.stop(t0 + dur + 0.06);
+}
+function mKick(dest, d, vol){
+  var v = vol == null ? 0.06 : vol;
+  tone(150, 0.13, 'sine', v, 58, d, dest);
+  noise(0.07, v * 0.45, 320, d, 0.6, 130, 'lowpass', dest);
+}
+function mSnare(dest, d, vol){
+  var v = vol == null ? 0.04 : vol;
+  noise(0.12, v, 1800, d, 0.7, 700, 'bandpass', dest);
+  tone(240, 0.06, 'triangle', v * 0.5, 180, d, dest);
+}
+function mHat(dest, d, vol, bright){
+  noise(0.05, vol == null ? 0.014 : vol, bright || 5200, d, 2.2, 7200, 'highpass', dest);
+}
+function mBass(dest, f, d, vol, dur){
+  var v = vol == null ? 0.045 : vol;
+  tone(f, dur || 0.28, 'sawtooth', v, f * 0.97, d, dest);
+  tone(f * 2, dur || 0.28, 'triangle', v * 0.32, f * 1.96, d, dest);
+}
+function mPluck(dest, f, d, vol){
+  var v = vol == null ? 0.028 : vol;
+  tone(f, 0.3, 'triangle', v, f * 0.92, d, dest);
+  tone(f, 0.2, 'sine', v * 0.55, f, d, dest);
+}
+function mStab(dest, f, d, vol){
+  var v = vol == null ? 0.02 : vol;
+  tone(f, 0.18, 'square', v, f * 0.94, d, dest);
+  tone(f * 1.06, 0.16, 'sawtooth', v * 0.7, f, d, dest);
+  noise(0.1, v * 0.6, 2200, d, 0.8, 1200, 'bandpass', dest);
+}
+function mSiren(dest, d, vol){
+  if (!AC) return;
+  var t0 = AC.currentTime + d, dur = 1.3, v = vol || 0.012;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(520, t0);
+  o.frequency.linearRampToValueAtTime(900, t0 + dur * 0.5);
+  o.frequency.linearRampToValueAtTime(520, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(dest);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+
+// —— 日常曲：Am–F–C–G 八小节循环，低音垫底 + 木琴琶音 ——
+var CALM_CH = [
+  { r: 110, n: [110, 164.8, 220] },
+  { r: 87.3, n: [87.3, 130.8, 174.6] },
+  { r: 130.8, n: [130.8, 164.8, 196] },
+  { r: 98, n: [98, 146.8, 196] }
+];
+function schedCalm(step, at){
+  var g = MUS.calm, bar = (step >> 3) & 3, s8 = step & 7, ch = CALM_CH[bar];
+  if (s8 === 0){
+    mBass(g, ch.r, at, 0.042, 0.55);
+    for (var i = 0; i < ch.n.length; i++) padTone(ch.n[i] * 1.5, 2.15, 0.011, at, g);
+    mKick(g, at, 0.04);
+  }
+  if (s8 === 4) mHat(g, at, 0.009, 3200);
+  if (s8 === 2 || s8 === 6) mHat(g, at, 0.006, 5600);
+  if (s8 === 2 || s8 === 6) mPluck(g, [ch.n[1] * 2, ch.n[2] * 2, ch.n[1] * 2, ch.r * 2][(step >> 1) & 3], at, 0.026);
+  if (step % 24 === 6) tone(660, 0.5, 'sine', 0.01, 620, at, g);
+}
+
+// —— 危机曲：16 分音符推进，失真低音 + 小二度撞击 + 警报 ——
+var Z_BASS = [82.4, 82.4, 110, 82.4, 116.5, 82.4, 155.6, 82.4];
+function schedCrisis(step, at){
+  var g = MUS.crisis, s = step & 31;
+  mHat(g, at, 0.011 + MUS.inten * 0.007, 6200);
+  if (s % 8 === 0){ mKick(g, at, 0.07); mBass(g, 82.4, at, 0.048, 0.17); }
+  if (s % 8 === 4) mSnare(g, at, 0.038);
+  if (s % 2 === 0) mBass(g, Z_BASS[(s >> 1) & 7], at, 0.032, 0.12);
+  if (s === 0 || s === 16){
+    mStab(g, 138.6, at, 0.018);
+    padTone(55, 2.4, 0.018, at, g);
+  }
+  if (MUS.inten > 0.35 && (s === 8 || s === 24)) mSiren(g, at, 0.011);
+  if (MUS.inten > 0.6 && s === 30){ mSnare(g, at + 0.06, 0.045); mSnare(g, at + 0.12, 0.045); }
+  if (MUS.inten > 0.8 && s === 20) mStab(g, 146.8, at, 0.014);
+}
+
+function musicTick(){
+  if (!AC || !MUS.on) return;
+  var now = AC.currentTime;
+  if (MUS.mode === 'calm'){
+    var sc = 60 / MUS.c.bpm / 2, guard = 0;
+    if (!MUS.c.next || MUS.c.next < now - 0.5) MUS.c.next = now + 0.03;
+    while (MUS.c.next < now + 0.3 && guard++ < 12){
+      schedCalm(MUS.c.step, MUS.c.next - now);
+      MUS.c.step = (MUS.c.step + 1) & 31;
+      MUS.c.next += sc;
+    }
+  } else {
+    var sz = 60 / MUS.z.bpm / 4, gz = 0;
+    if (!MUS.z.next || MUS.z.next < now - 0.5) MUS.z.next = now + 0.03;
+    while (MUS.z.next < now + 0.3 && gz++ < 24){
+      schedCrisis(MUS.z.step, MUS.z.next - now);
+      MUS.z.step = (MUS.z.step + 1) & 31;
+      MUS.z.next += sz;
+    }
+  }
+}
+
+// ============================================================
+// 2. 状态
+// ============================================================
+var state = {
+  started: false,
+  satiety: 78, energy: 82, mood: 70,
+  found: {},
+  tvOn: false, fridgeOpen: 0, inBox: false,
+  climb: 0, climbObj: null, climbTop: false, climbTick: 0, hop: 0,
+  sleep: 0, fade: 1, fading: 0, fadeCb: null,
+  zombie: false, zombieKnock: 0, zombieScare: 0, shake: 0,
+  doorCrack: 0, doorShake: 0, doorBroken: false, doorBreakFx: 0, brokenToastAt: -99,
+  swing: 0, kills: 0, grandmaDown: false, waveClear: false,
+  raid: false, banditDown: 0, raidClear: false,
+  t: 0, lastStep: 0, atNeighbor: false
+};
+var FOUND_TOTAL = 0;
+
+var cat = { x: 400, y: 620, dir: 'down', vx: 0, vy: 0, moving: false, anim: 0 };
+var cam = { x: 0, y: 0 };
+var cur = 'house1';
+var keys = {};
+var bubbles = [];
+var butterflies = [];
+var birds = [];
+var horde = [];
+var indoorZ = [];
+
+// ============================================================
+// 3. 地图数据
+// ============================================================
+// 每个 object: id, name, x, y, w, h, act(可交互), solid(挡路), kind(画法), reach
+function O(o){ o.base = o.base == null ? (o.y + (o.h || 0)) : o.base; return o; }
+
+var maps = {};
+
+// ---------------- 一楼 ----------------
+maps.house1 = {
+  name: '奶奶家 · 一楼',
+  w: 1240, h: 820,
+  floor: 'wood',
+  spawn: { x: 400, y: 640, dir: 'down' },
+  walls: [
+    { x: 0, y: 0, w: 1240, h: 26 },
+    { x: 0, y: 794, w: 1240, h: 26 },
+    { x: 0, y: 0, w: 26, h: 820 },
+    { x: 1214, y: 0, w: 26, h: 820 },
+    // 客厅 / 厨房 竖隔墙（中间留门洞 y 300~400）
+    { x: 758, y: 26, w: 28, h: 274 },
+    { x: 758, y: 400, w: 28, h: 394 },
+    // 厨房 / 门厅 横隔墙（门洞 x 930~1030）
+    { x: 786, y: 560, w: 144, h: 26 },
+    { x: 1030, y: 560, w: 184, h: 26 }
+  ],
+  objects: [
+    // 客厅
+    O({ id: 'sofa', name: '沙发', kind: 'sofa', x: 96, y: 112, w: 246, h: 96, solid: true, act: 'sofa' }),
+    O({ id: 'table', name: '茶几', kind: 'table', x: 168, y: 268, w: 150, h: 92, solid: true, act: 'table' }),
+    O({ id: 'tvset', name: '电视', kind: 'tvset', x: 120, y: 700, w: 264, h: 62, solid: true, act: 'tv', reach: 130 }),
+    O({ id: 'fish', name: '鱼缸', kind: 'fish', x: 430, y: 34, w: 128, h: 72, solid: true, act: 'fish' }),
+    O({ id: 'tree', name: '猫爬架', kind: 'cattree', x: 616, y: 596, w: 104, h: 104, solid: true, act: 'cattree' }),
+    O({ id: 'box', name: '纸箱', kind: 'box', x: 606, y: 116, w: 92, h: 92, solid: true, act: 'box' }),
+    O({ id: 'yarn', name: '毛线球', kind: 'yarn', x: 424, y: 430, w: 30, h: 30, act: 'yarn', reach: 92 }),
+    O({ id: 'rug', name: '地毯', kind: 'rug', x: 356, y: 372, w: 232, h: 150, flat: true, base: 371 }),
+    O({ id: 'window1', name: '窗户', kind: 'window', x: 150, y: 26, w: 140, h: 16, act: 'window1', reach: 120, base: 40 }),
+    O({ id: 'doorOut', name: '大门', kind: 'door', x: 14, y: 372, w: 30, h: 128, act: 'doorOut', reach: 120, base: 500 }),
+    O({ id: 'rocking', name: '摇椅', kind: 'rockingchair', x: 470, y: 206, w: 150, h: 78, solid: true, base: 288 }),
+    O({ id: 'grandma', name: '奶奶', kind: 'grandma', x: 500, y: 330, w: 58, h: 80, act: 'grandma', solid: true, base: 412 }),
+    // 厨房
+    O({ id: 'fridge', name: '冰箱', kind: 'fridge', x: 1128, y: 52, w: 82, h: 116, solid: true, act: 'fridge' }),
+    O({ id: 'stove', name: '灶台', kind: 'stove', x: 874, y: 34, w: 150, h: 64, solid: true, act: 'stove' }),
+    O({ id: 'dtable', name: '餐桌', kind: 'dtable', x: 900, y: 300, w: 208, h: 126, solid: true, act: 'dtable' }),
+    O({ id: 'bowl', name: '猫碗', kind: 'bowl', x: 796, y: 404, w: 78, h: 34, act: 'bowl', reach: 96 }),
+    // 门厅 / 楼梯
+    O({ id: 'stairsUp', name: '楼梯', kind: 'stairsUp', x: 1044, y: 596, w: 168, h: 194, solid: true, act: 'stairsUp', reach: 120 }),
+    O({ id: 'mat', name: '门垫', kind: 'mat', x: 34, y: 420, w: 104, h: 48, flat: true, base: 468 }),
+    O({ id: 'shoes', name: '鞋柜', kind: 'shoe', x: 1078, y: 700, w: 120, h: 84, solid: true, act: 'shoes' }),
+    O({ id: 'slipper', name: '拖鞋', kind: 'slipper', x: 150, y: 232, w: 62, h: 26, flat: true, base: 258 }),
+    O({ id: 'foodbag', name: '猫粮袋', kind: 'foodbag', x: 790, y: 466, w: 46, h: 54, base: 520 }),
+    O({ id: 'paper', name: '报纸', kind: 'paper', x: 516, y: 638, w: 58, h: 42, flat: true, base: 680 })
+  ]
+};
+
+// ---------------- 二楼 ----------------
+maps.house2 = {
+  name: '奶奶家 · 二楼',
+  w: 1000, h: 700,
+  floor: 'wood2',
+  spawn: { x: 250, y: 470, dir: 'down' },
+  walls: [
+    { x: 0, y: 0, w: 1000, h: 26 },
+    { x: 0, y: 674, w: 1000, h: 26 },
+    { x: 0, y: 0, w: 26, h: 700 },
+    { x: 974, y: 0, w: 26, h: 700 }
+  ],
+  objects: [
+    O({ id: 'stairsDown', name: '楼梯口', kind: 'stairsDown', x: 34, y: 520, w: 150, h: 150, solid: true, act: 'stairsDown', reach: 120 }),
+    O({ id: 'bed', name: '床', kind: 'bed', x: 552, y: 92, w: 330, h: 196, solid: true, act: 'bed', reach: 130 }),
+    O({ id: 'desk', name: '书桌', kind: 'desk', x: 132, y: 92, w: 236, h: 92, solid: true, act: 'desk' }),
+    O({ id: 'shelf', name: '书架', kind: 'shelf', x: 126, y: 268, w: 210, h: 56, solid: true, act: 'shelf' }),
+    O({ id: 'catbed', name: '猫窝', kind: 'catbed', x: 748, y: 486, w: 124, h: 112, act: 'catbed', reach: 100 }),
+    O({ id: 'rug2', name: '小地毯', kind: 'rug', x: 420, y: 366, w: 236, h: 152, flat: true, base: 366 }),
+    O({ id: 'windowA', name: '窗户', kind: 'window', x: 300, y: 26, w: 140, h: 16, act: 'windowA', reach: 120, base: 40 }),
+    O({ id: 'windowB', name: '阳台窗', kind: 'window', x: 660, y: 26, w: 190, h: 16, act: 'windowB', reach: 120, base: 40 }),
+    O({ id: 'lamp', name: '台灯', kind: 'lamp', x: 150, y: 108, w: 30, h: 30, flat: true, base: 140 }),
+    O({ id: 'ball', name: '小球', kind: 'ball', x: 330, y: 372, w: 28, h: 28, flat: true, base: 400 }),
+    O({ id: 'books', name: '书堆', kind: 'books', x: 150, y: 344, w: 92, h: 40, flat: true, base: 386 })
+  ]
+};
+
+// ---------------- 院子 ----------------
+maps.yard = {
+  name: '院子',
+  w: 1400, h: 1560,
+  floor: 'grass',
+  spawn: { x: 686, y: 300, dir: 'down' },
+  walls: [
+    { x: 0, y: 0, w: 590, h: 170 },       // 房子外墙（左段）
+    { x: 704, y: 0, w: 696, h: 170 },     // 房子外墙（右段）
+    { x: 590, y: 0, w: 114, h: 96 },      // 门洞上方的墙
+    { x: 0, y: 0, w: 30, h: 1120 },
+    { x: 1370, y: 0, w: 30, h: 1120 },
+    { x: 0, y: 870, w: 556, h: 30 },      // 院墙（左段）
+    { x: 800, y: 870, w: 570, h: 30 },    // 院墙（右段）
+    { x: 1165, y: 382, w: 44, h: 148 },   // 树干
+    // 街道对面：李家院墙（中间留院门）
+    { x: 0, y: 1250, w: 616, h: 30 },
+    { x: 788, y: 1250, w: 612, h: 30 },
+    // 李家房子外墙（走不进去，只在门口）
+    { x: 0, y: 1418, w: 1400, h: 142 }
+  ],
+  objects: [
+    O({ id: 'doorIn', name: '家门', kind: 'yardmat', x: 600, y: 176, w: 96, h: 40, act: 'doorIn', reach: 120, base: 218 }),
+    O({ id: 'doghouse', name: '狗窝', kind: 'doghouse', x: 772, y: 210, w: 132, h: 96, solid: true, base: 306 }),
+    O({ id: 'dog', name: '看门狗', kind: 'dog', x: 800, y: 320, w: 96, h: 70, act: 'dog', solid: true, base: 386 }),
+    O({ id: 'bigtree', name: '大树', kind: 'bigtree', x: 1090, y: 300, w: 190, h: 230, act: 'bigtree', base: 520 }),
+    O({ id: 'vat', name: '水缸', kind: 'vat', x: 356, y: 404, w: 108, h: 108, solid: true, act: 'vat', base: 512 }),
+    O({ id: 'flowers', name: '花圃', kind: 'flowers', x: 170, y: 306, w: 150, h: 90, act: 'flowers', base: 396 }),
+    O({ id: 'laundry', name: '晾衣绳', kind: 'laundry', x: 200, y: 636, w: 420, h: 26, act: 'laundry', base: 700 }),
+    O({ id: 'well', name: '石桌', kind: 'stone', x: 960, y: 640, w: 120, h: 90, solid: true, act: 'stone', base: 730 }),
+    O({ id: 'path', name: '石板路', kind: 'path', x: 600, y: 180, w: 168, h: 690, flat: true, base: 179 }),
+    // ---- 街道对面：李家 ----
+    O({ id: 'nmail', name: '李家信箱', kind: 'mailbox', x: 828, y: 1296, w: 48, h: 88, act: 'mailbox', base: 1384 }),
+    O({ id: 'nchair', name: '李大爷的竹椅', kind: 'bamboo', x: 246, y: 1300, w: 128, h: 78, solid: true, act: 'nchair', base: 1378 }),
+    O({ id: 'nuncle', name: '邻居李大爷', kind: 'nuncle', x: 400, y: 1276, w: 60, h: 100, solid: true, act: 'nuncle', base: 1376 }),
+    O({ id: 'ntable', name: '李家小方桌', kind: 'ntables', x: 486, y: 1320, w: 92, h: 64, solid: true, act: 'ntable', base: 1384 }),
+    O({ id: 'nkid', name: '小满', kind: 'nkid', x: 544, y: 1322, w: 48, h: 62, solid: true, act: 'nkid', base: 1384 }),
+    O({ id: 'ncat', name: '墙头的白猫雪球', kind: 'ncat', x: 866, y: 1222, w: 46, h: 52, act: 'ncat', base: 1274 }),
+    O({ id: 'nbike', name: '李家的自行车', kind: 'bike', x: 968, y: 1300, w: 122, h: 90, solid: true, act: 'bike', base: 1390 }),
+    O({ id: 'npots', name: '李家的月季', kind: 'pots', x: 1114, y: 1318, w: 90, h: 76, act: 'pots', base: 1394 })
+  ]
+};
+
+for (var k in maps){
+  var m = maps[k];
+  m.solids = [];
+  for (var i = 0; i < m.walls.length; i++) m.solids.push(m.walls[i]);
+  for (var j = 0; j < m.objects.length; j++){
+    if (m.objects[j].solid) m.solids.push(m.objects[j]);
+    if (m.objects[j].act) FOUND_TOTAL++;
+  }
+}
+
+// 蝴蝶 / 小鸟
+for (var b = 0; b < 5; b++){
+  butterflies.push({ x: rnd(200, 1200), y: rnd(380, 800), t: rnd(0, 6), sp: rnd(0.5, 1.2) });
+}
+for (var bb = 0; bb < 3; bb++){
+  birds.push({ x: rnd(-200, 1200), y: rnd(120, 260), sp: rnd(30, 70) });
+}
+
+// 街上走路的行人（走出地图边界就消失，再从另一头补人）
+var peds = [];
+function newPed(side){
+  var cols = ['#c26a5a', '#5d7fa3', '#7a9e6a', '#c99a4a', '#8b6fa8', '#4f8d8a', '#b56a8a', '#6d7480'];
+  var far = Math.random() < 0.4;
+  return {
+    x: side > 0 ? -60 : 1460,
+    y: far ? rnd(1096, 1112) : rnd(906, 950),
+    dir: side > 0 ? 1 : -1,
+    sp: rnd(28, 52), t: rnd(0, 9),
+    c: cols[Math.floor(Math.random() * cols.length)],
+    s: rnd(0.82, 1.06), hat: Math.random() < 0.3
+  };
+}
+for (var pi = 0; pi < 11; pi++){
+  var pd0 = newPed(pi % 2 ? -1 : 1);
+  pd0.x = -200 + pi * 155 + rnd(-30, 30);
+  peds.push(pd0);
+}
+
+// 看门狗大黄：在院子里自己溜达，出不了院墙
+var dogObj = null;
+for (var doi = 0; doi < maps.yard.objects.length; doi++){
+  if (maps.yard.objects[doi].id === 'dog') dogObj = maps.yard.objects[doi];
+}
+var DOG_SITES = [[848, 355], [720, 420], [560, 540], [430, 620], [700, 780], [1000, 782], [1120, 620], [1000, 430], [330, 700]];
+var dogMove = { tx: 848, ty: 355, wait: 1.6 };
+
+// 奶奶：在客厅里自己走动（停下时坐在摇椅边织毛衣）
+var granObj = null;
+for (var goi = 0; goi < maps.house1.objects.length; goi++){
+  if (maps.house1.objects[goi].id === 'grandma') granObj = maps.house1.objects[goi];
+}
+var GRAN_SITES = [[300, 420], [500, 440], [620, 470], [300, 600], [560, 660], [180, 560], [660, 340], [420, 250]];
+var granMove = { tx: 500, ty: 440, wait: 1.0 };
+
+function granFree(nx, ny, self){
+  var m = maps.house1;
+  if (nx < 40 || nx + self.w > 744) return false;
+  if (ny < 44 || ny + self.h > 776) return false;
+  for (var i = 0; i < m.solids.length; i++){
+    var s = m.solids[i];
+    if (s === self) continue;
+    if (nx < s.x + s.w - 8 && nx + self.w > s.x + 8 && ny < s.y + s.h - 8 && ny + self.h > s.y + 8) return false;
+  }
+  if (Math.hypot(nx + self.w / 2 - cat.x, ny + self.h / 2 - cat.y) < 64) return false;
+  return true;
+}
+
+// 生化危机：一群丧尸
+// 院子里的丧尸该往哪走：一律走院门（x556~800 的缺口），不许穿院墙
+function hordeTarget(z, i, inHouse){
+  var catYard = (!inHouse && cat.y > 180 && cat.y < 866);
+  var zYard = (z.y > 196 && z.y < 866 && z.x > 40 && z.x < 1360);
+  var GATE = 684;
+  var doorPos = [604 + ((i * 23) % 88), 202 + ((i * 29) % 56)];
+  var outToGate = (z.y >= 866) ? (z.x < 556 || z.x > 800 ? [GATE, 908] : [GATE, 802]) : [GATE, 800];
+  if (z.role === 'door' && (inHouse || catYard)) return zYard ? doorPos : outToGate;
+  if (inHouse) return zYard ? doorPos : outToGate;
+  if (catYard && zYard) return [cat.x, cat.y - 6];          // 都在院里：直接追
+  if (!catYard && !zYard) return [cat.x, cat.y - 6];        // 都在街上：直接追
+  if (catYard) return outToGate;                            // 尸在外、猫在院：从院门进来
+  return [GATE, 858];                                       // 尸在院、猫在外面：出院门
+}
+
+function spawnHorde(){
+  horde.length = 0;
+  for (var i = 0; i < 44; i++){
+    var x, y;
+    if (i % 3 === 0){
+      x = rnd(360, 1010); y = rnd(915, 1105);      // 从街上涌过来
+    } else if (i % 3 === 1){
+      x = rnd(-220, 70); y = rnd(240, 850);        // 左侧
+    } else {
+      x = rnd(1330, 1620); y = rnd(240, 850);      // 右侧
+    }
+    horde.push({
+      kind: 'zombie', name: '丧尸', x: x, y: y, base: y + 26,
+      sp: rnd(52, 88), t2: rnd(0, 9), face: 1, knockT: 0, moanT: rnd(0.5, 6),
+      hp: 3, hpMax: 3, hurt: 0, down: false, downT: 0,
+      role: i < 18 ? 'door' : 'chase'            // 18 只专拍门，其余追猫
+    });
+  }
+}
+
+// 门被撞开：外面那批全都涌进一楼（只在一楼，上不了二楼），铺满整层
+function indoorSpots(){
+  var out = [];
+  for (var gy = 90; gy < 770; gy += 54){
+    for (var gx = 70; gx < 1190; gx += 54){
+      if (!zHit(gx, gy, 17, maps.house1)) out.push([gx, gy]);
+    }
+  }
+  return out;
+}
+function spawnIndoorZ(n){
+  var spots = indoorSpots(), picked = [];
+  for (var i = spots.length - 1; i > 0; i--){
+    var j = Math.floor(rnd(0, i + 1)), tmp = spots[i];
+    spots[i] = spots[j]; spots[j] = tmp;
+  }
+  for (var s = 0; s < spots.length && picked.length < n; s++){
+    if (cur === 'house1' && Math.hypot(spots[s][0] - cat.x, spots[s][1] - cat.y) < 120) continue;  // 别贴脸生成
+    picked.push(spots[s]);
+  }
+  for (var f = 0; picked.length < n && spots.length; f++){
+    var q = spots[f % spots.length];                                            // 实在挤不下就叠着补
+    picked.push([q[0] + rnd(-12, 12), q[1] + rnd(-12, 12)]);
+  }
+  for (var k = 0; k < picked.length; k++){
+    indoorZ.push({
+      kind: 'zombie', name: '丧尸', x: picked[k][0], y: picked[k][1],
+      base: picked[k][1] + 26, sp: rnd(44, 68), t2: rnd(0, 9), face: 1,
+      knockT: 0, moanT: rnd(0.4, 4), hp: 3, hpMax: 3, hurt: 0, down: false, downT: 0,
+      role: k < 3 ? 'gran' : 'in'            // 头三只先冲着奶奶去
+    });
+  }
+}
+function breakDoor(){
+  if (state.doorBroken) return;
+  state.doorBroken = true;
+  state.doorBreakFx = 1;
+  state.doorCrack = CRACK_SEEDS.length;
+  // 人在二楼时只听见楼下一声闷响，不震屏、不吓人
+  state.doorShake = cur === 'house2' ? 0 : 1.2;
+  state.shake = cur === 'house2' ? 0 : 0.9;
+  sfxSplit();
+  thud(80, 0.5, cur === 'house2' ? 0.07 : 0.18, 0.04);
+  if (cur !== 'house2'){ sfxKnock(); sfxHorde(); }
+  musicMode('crisis');
+  // 门一破，外面所有的丧尸全涌进屋（不是一部分）
+  var entered = 0;
+  for (var i = 0; i < horde.length; i++){
+    if (!horde[i].gone){ horde[i].gone = true; entered++; }
+  }
+  spawnIndoorZ(entered || 6);
+  if (cur === 'house1'){
+    state.zombieScare = 3.4;
+    toast('"砰"的一声，门被撞开了——' + entered + ' 只丧尸全涌进一楼！快去楼梯，二楼它们上不来。', 5800);
+  } else if (cur === 'house2'){
+    toast('楼下"砰"的一声，门被撞开了……' + entered + ' 只全进了楼下，别下去，二楼它们爬不上来。', 5000);
+  } else {
+    toast('"砰"的一声，家门被撞开了，' + entered + ' 只丧尸全涌进了屋——从门洞进去、直接上二楼！', 5400);
+  }
+}
+
+// 门板裂纹：越拍越多，一道接一道；攒到六道，门就被撞开了（二楼永远安全）
+var CRACK_SEEDS = [
+  [0.06, 0.14, 0.22, 0.30, 0.16, 0.52],
+  [0.94, 0.84, 0.78, 0.64, 0.88, 0.46],
+  [0.44, 0.16, 0.52, 0.40, 0.46, 0.60],
+  [0.70, 0.08, 0.62, 0.26, 0.72, 0.38],
+  [0.28, 0.70, 0.38, 0.86, 0.30, 0.96],
+  [0.58, 0.90, 0.66, 0.72, 0.80, 0.78]
+];
+function drawCracks(g, x, y, w, h, n){
+  if (!n) return;
+  g.save();
+  g.strokeStyle = 'rgba(46,26,10,.52)';
+  g.lineCap = 'round';
+  for (var i = 0; i < n && i < CRACK_SEEDS.length; i++){
+    var s = CRACK_SEEDS[i];
+    g.lineWidth = 1.05 + i * 0.12;
+    g.beginPath();
+    g.moveTo(x + s[0] * w, y + s[1] * h);
+    g.lineTo(x + s[2] * w, y + s[3] * h);
+    g.lineTo(x + s[4] * w, y + s[5] * h);
+    g.stroke();
+    // 岔出的小分叉，才像木头被撞
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(x + s[2] * w, y + s[3] * h);
+    g.lineTo(x + s[2] * w + (i % 2 ? -5 : 5), y + s[3] * h + 6);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function dogFree(nx, ny, self){
+  var m = maps.yard;
+  if (nx < 36 || nx + self.w > m.w - 36) return false;
+  if (ny < 196 || ny + self.h > 862) return false;
+  if (Math.hypot(nx + self.w / 2 - cat.x, ny + self.h / 2 - cat.y) < 74) return false;
+  for (var i = 0; i < m.solids.length; i++){
+    var s = m.solids[i];
+    if (s === self) continue;
+    if (nx < s.x + s.w - 6 && nx + self.w > s.x + 6 && ny < s.y + s.h - 6 && ny + self.h > s.y + 6) return false;
+  }
+  return true;
+}
+
+// ============================================================
+// 4. 碰撞
+// ============================================================
+function hitRect(x, y, r, s){
+  var cx = clamp(x, s.x, s.x + s.w);
+  var cy = clamp(y, s.y, s.y + s.h);
+  var dx = x - cx, dy = y - cy;
+  return dx * dx + dy * dy < r * r;
+}
+function blocked(x, y, r){
+  var m = maps[cur];
+  if (x - r < 6 || y - r < 6 || x + r > m.w - 6 || y + r > m.h - 6) return true;
+  for (var i = 0; i < m.solids.length; i++){
+    if (hitRect(x, y, r, m.solids[i])) return true;
+  }
+  return false;
+}
+
+// ---- 丧尸也不能穿墙：碰到墙就沿墙滑 ----
+function zHit(x, y, r, m){
+  if (x - r < 8 || y - r < 8 || x + r > m.w - 8 || y + r > m.h - 8) return true;
+  for (var i = 0; i < m.solids.length; i++){
+    if (hitRect(x, y, r, m.solids[i])) return true;
+  }
+  return false;
+}
+// 朝目标挪一步；正面堵了就只走能动的那条轴（贴着墙滑），绝不穿过去
+function zStep(z, tgx, tgy, sp, dt, m, r){
+  var dx = tgx - z.x, dy = tgy - z.y;
+  var d = Math.hypot(dx, dy);
+  if (d < 0.001) return false;
+  var s = Math.min(sp * dt, d), ux = dx / d, uy = dy / d;
+  if (!zHit(z.x + ux * s, z.y + uy * s, r, m)){ z.x += ux * s; z.y += uy * s; return true; }
+  if (!zHit(z.x + ux * s, z.y, r, m)){ z.x += ux * s; return true; }
+  if (!zHit(z.x, z.y + uy * s, r, m)){ z.y += uy * s; return true; }
+  return false;
+}
+// 一楼三个"房间"：客厅 L / 厨房 K / 门厅 H；两个门洞 G1(x772,y350)、G2(x980,y573)
+function hZone(x, y){
+  if (x < 772) return 'L';
+  return y < 573 ? 'K' : 'H';
+}
+function hNext(z, tx, ty){
+  var a = hZone(z.x, z.y), b = hZone(tx, ty);
+  if (a === b) return [tx, ty];
+  if (a === 'L' && b === 'K') return [772, 350];
+  if (a === 'L' && b === 'H') return [772, 350];
+  if (a === 'K' && b === 'L') return [772, 350];
+  if (a === 'K' && b === 'H') return [980, 573];
+  if (a === 'H' && b === 'K') return [980, 573];
+  if (a === 'H' && b === 'L') return [980, 573];
+  return [tx, ty];
+}
+
+// ---- 猫的爪子：按 A 挥爪，打前方的丧尸 ----
+var SWING_LEN = 0.36, SWING_RANGE = 92, GRAN_X = 528, GRAN_Y = 398;
+function catDirVec(){
+  if (cat.dir === 'up') return [0, -1];
+  if (cat.dir === 'down') return [0, 1];
+  if (cat.dir === 'left') return [-1, 0];
+  return [1, 0];
+}
+function liveZombies(){
+  return cur === 'yard' ? horde : (cur === 'house1' ? indoorZ : []);
+}
+// 当前地图上能打的东西：丧尸 + 土匪
+function liveFoes(){
+  var out = [], a = liveZombies(), b = raidList(), i;
+  for (i = 0; i < a.length; i++) out.push(a[i]);
+  for (i = 0; i < b.length; i++) out.push(b[i]);
+  return out;
+}
+function catSwing(){
+  if (!state.started || state.fading || state.climb > 0) return false;
+  if (state.swing > 0.18) return false;          // 出手冷却
+  state.swing = SWING_LEN;
+  sfxSwish();
+  var dv = catDirVec(), arr = liveFoes(), hits = 0;
+  for (var i = 0; i < arr.length; i++){
+    var z = arr[i];
+    if (z.gone || z.down) continue;
+    var dx = z.x - cat.x, dy = z.y - cat.y;
+    var d = Math.hypot(dx, dy);
+    if (d > SWING_RANGE) continue;
+    if (d > 1 && (dx * dv[0] + dy * dv[1]) / d < 0.3) continue;   // 只打正前方一片
+    if (z.bd) banditHit(z); else zombieHit(z);
+    hits++;
+  }
+  if (hits) state.shake = Math.max(state.shake, 0.16);
+  return hits > 0;
+}
+// 打中：掉血、被击退、闪一下；血空了就倒地
+function zombieHit(z){
+  if (z.down || z.gone) return;
+  z.hp -= 1;
+  z.hurt = 0.32;
+  sfxHurt();
+  var kx = z.x - cat.x, ky = z.y - cat.y, kd = Math.hypot(kx, ky) || 1;
+  var m = cur === 'yard' ? maps.yard : maps.house1;
+  var nx = z.x + kx / kd * 26, ny = z.y + ky / kd * 26;
+  if (!zHit(nx, ny, 13, m)){ z.x = nx; z.y = ny; }
+  if (z.hp <= 0){
+    z.down = true; z.downT = 0; z.knockT = 0;
+    state.kills++;
+    setMapLabel();
+    sfxZdown();
+    state.mood = clamp(state.mood + 2, 0, 100);
+    say('喵嗷！');
+    if (state.kills % 5 === 0) toast('已经打倒 ' + state.kills + ' 只了，继续挥爪！', 2200);
+  }
+}
+function liveCount(){
+  var n = 0, i;
+  for (i = 0; i < horde.length; i++) if (!horde[i].gone && !horde[i].down) n++;
+  for (i = 0; i < indoorZ.length; i++) if (!indoorZ[i].gone && !indoorZ[i].down) n++;
+  return n;
+}
+function downGrandma(){
+  if (state.grandmaDown) return;
+  state.grandmaDown = true;
+  state.shake = 0.6;
+  sfxGranDown();
+  state.mood = clamp(state.mood - 6, 0, 100);
+  toast('奶奶被撞倒在地上了！按 A 挥爪把它们打退——奶奶歇一会儿自己会起来。', 4400);
+}
+function restoreGrandma(msg){
+  if (!state.grandmaDown) return;
+  state.grandmaDown = false;
+  if (msg) toast('奶奶扶着椅背站起来了："猫娃儿，打得好。"', 3200);
+}
+
+// ============================================================
+// 4b. 土匪：一伙人从院门冲进来打奶奶（大黄疯咬，猫想打可以按 A）
+// ============================================================
+var banditsYard = [], banditsIn = [];
+var BANDIT_N = 9, BANDIT_HP = 2, dogBiteCd = 0;
+var RAID_IN_POS = { x: 116, y: 452 };
+
+function newBandit(x, y){
+  return { bd: 1, kind: 'bandit', x: x, y: y, face: -1, hp: BANDIT_HP, hpMax: BANDIT_HP,
+    hurt: 0, down: false, downT: 0, gone: false, t2: rnd(0, 6),
+    sp: rnd(86, 108), base: y + 30, knockT: 0, shoutT: rnd(1.4, 4) };
+}
+function raidList(){
+  return cur === 'yard' ? banditsYard : (cur === 'house1' ? banditsIn : []);
+}
+function liveBandits(){
+  var n = 0, i;
+  for (i = 0; i < banditsYard.length; i++) if (!banditsYard[i].gone && !banditsYard[i].down) n++;
+  for (i = 0; i < banditsIn.length; i++) if (!banditsIn[i].gone && !banditsIn[i].down) n++;
+  return n;
+}
+function nearestBandit(x, y){
+  var best = null, bd2 = 1e9;
+  for (var i = 0; i < banditsYard.length; i++){
+    var b = banditsYard[i];
+    if (b.gone || b.down) continue;
+    var d = Math.hypot(b.x - x, b.y - y);
+    if (d < bd2){ bd2 = d; best = b; }
+  }
+  return best;
+}
+function banditHit(b, fx, fy, byDog){
+  if (!b || b.down || b.gone) return;
+  b.hp -= 1;
+  b.hurt = 0.32;
+  sfxHurt();
+  var m = cur === 'yard' ? maps.yard : maps.house1;
+  var kx = b.x - (fx == null ? cat.x : fx), ky = b.y - (fy == null ? cat.y : fy);
+  var kd = Math.hypot(kx, ky) || 1;
+  var nx = b.x + kx / kd * 24, ny = b.y + ky / kd * 24;
+  if (!zHit(nx, ny, 13, m)){ b.x = nx; b.y = ny; }
+  if (b.hp <= 0){
+    b.down = true; b.downT = 0;
+    state.banditDown++;
+    setMapLabel();
+    sfxZdown();
+    if (!byDog){
+      state.mood = clamp(state.mood + 3, 0, 100);
+      say('喵嗷！');
+      if (state.banditDown % 3 === 0) toast('已经打跑 ' + state.banditDown + ' 个土匪了！', 2200);
+    }
+  }
+}
+function beginRaid(){
+  if (state.raid) return;
+  if (state.zombie) endZombie();
+  state.raid = true;
+  state.banditDown = 0;
+  state.raidClear = false;
+  state.grandmaDown = false;
+  banditsYard.length = 0;
+  banditsIn.length = 0;
+  for (var i = 0; i < BANDIT_N; i++){
+    banditsYard.push(newBandit(rnd(562, 786), rnd(898, 1010)));
+  }
+  elT.classList.add('on');
+  elT.innerHTML = '<i>↺</i>重置<small>点击恢复</small>';
+  sfxHorde(); sfxScare(); sfxShout();
+  tension(0.3);
+  musicMode('crisis');
+  setMapLabel();
+  toast('院门外来了一伙土匪！大黄狂叫着扑上去——他们正往屋里冲，奶奶还在客厅。', 4600);
+}
+function endRaid(){
+  var wasDown = state.grandmaDown;
+  state.raid = false;
+  state.grandmaDown = false;
+  state.raidClear = false;
+  state.banditDown = 0;
+  banditsYard.length = 0;
+  banditsIn.length = 0;
+  elT.classList.remove('on');
+  elT.innerHTML = '<i>🪓</i>土匪<small>点击触发</small>';
+  sfxDing(); sfxRelief();
+  tension(0); musicMode('calm');
+  setMapLabel();
+  if (wasDown) toast('重置完毕：土匪散了，奶奶也扶着腰站起来了。', 3800);
+  else toast('土匪都散了，院子又安静了，大黄还在门口转圈。', 3400);
+}
+
+// ============================================================
+// 5. 提示 / 气泡 / HUD
+// ============================================================
+var elHint = document.getElementById('hint');
+var elHintTxt = document.getElementById('hintTxt');
+var elToast = document.getElementById('toast');
+var elFound = document.getElementById('found');
+var elMname = document.getElementById('mname');
+var toastTimer = 0;
+
+function toast(txt, ms){
+  elToast.textContent = txt;
+  elToast.classList.add('on');
+  toastTimer = (ms || 2600) / 1000;
+}
+// 地图标题：生化模式下的二楼挂「安全」标
+function setMapLabel(){
+  var t = maps[cur].name;
+  if (state.zombie && cur === 'house2') t += ' · 安全';
+  if (state.zombie && state.kills > 0) t += ' · 打倒 ' + state.kills;
+  if (state.raid && state.banditDown > 0) t += ' · 打跑 ' + state.banditDown;
+  elMname.textContent = t;
+}
+function say(txt, color){
+  var by = cat.y - 30;
+  if (state.climb > 0 && state.climbObj){
+    var co = state.climbObj;
+    var topY2 = co.y + 10, botY2 = co.y + co.h - 6;
+    by = botY2 + (topY2 - botY2) * state.climb - 40;
+  }
+  bubbles.push({ x: cat.x, y: by, txt: txt, t: 0, life: 2.4, color: color || '#3a2d1e' });
+}
+function setBars(){
+  document.getElementById('b1').style.width = state.satiety + '%';
+  document.getElementById('b2').style.width = state.energy + '%';
+  document.getElementById('b3').style.width = state.mood + '%';
+  document.getElementById('v1').textContent = Math.round(state.satiety);
+  document.getElementById('v2').textContent = Math.round(state.energy);
+  document.getElementById('v3').textContent = Math.round(state.mood);
+  var md = '心情不错';
+  if (state.mood > 82) md = '尾巴翘上天';
+  else if (state.mood < 35) md = '有点无聊';
+  else if (state.satiety < 30) md = '饿了';
+  document.getElementById('pmood').textContent = md;
+}
+function setFound(){
+  var n = 0;
+  for (var k in state.found) if (state.found[k]) n++;
+  elFound.textContent = '发现 ' + n + ' / ' + FOUND_TOTAL;
+  return n;
+}
+
+// ============================================================
+// 6. 交互
+// ============================================================
+function nearestObject(){
+  var m = maps[cur], best = null, bd = 1e9;
+  for (var i = 0; i < m.objects.length; i++){
+    var o = m.objects[i];
+    if (!o.act) continue;
+    var cx = o.x + (o.w || 0) / 2, cy = o.y + (o.h || 0) / 2;
+    // 尽量用"最近边"距离，大件家具也够得着
+    var nx = clamp(cat.x, o.x, o.x + (o.w || 0));
+    var ny = clamp(cat.y, o.y, o.y + (o.h || 0));
+    var d = Math.hypot(cat.x - nx, cat.y - ny);
+    if (d < (o.reach || 96) && d < bd){ bd = d; best = o; }
+  }
+  return best;
+}
+
+function discover(o){
+  if (!state.found[o.id]){
+    state.found[o.id] = true;
+    var n = setFound();
+    sfxDing();
+    toast('发现「' + o.name + '」 · ' + n + ' / ' + FOUND_TOTAL);
+    if (n >= FOUND_TOTAL){
+      setTimeout(function(){
+        toast('整栋房子都逛遍了！橘小满在奶奶家门口打了个滚。', 5200);
+        state.mood = 100; setBars();
+      }, 1400);
+    }
+  }
+}
+
+function changeMap(to, spawn){
+  if (state.fading) return;
+  sfxWhoosh();
+  state.fading = 1;
+  state.fadeCb = function(){
+    cur = to;
+    var sp = spawn || maps[to].spawn;
+    cat.x = sp.x; cat.y = sp.y; cat.dir = sp.dir || 'down';
+    // 落点被家具或墙占住时，往外找最近的空地，避免卡住
+    if (blocked(cat.x, cat.y, 14)){
+      var foundSpot = false;
+      for (var gapR = 18; gapR <= 180 && !foundSpot; gapR += 14){
+        for (var gapA = 0; gapA < 12 && !foundSpot; gapA++){
+          var gx2 = cat.x + Math.cos(gapA * Math.PI / 6) * gapR;
+          var gy2 = cat.y + Math.sin(gapA * Math.PI / 6) * gapR;
+          if (!blocked(gx2, gy2, 14)){ cat.x = gx2; cat.y = gy2; foundSpot = true; }
+        }
+      }
+    }
+    cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps[cur].w - LW));
+    cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps[cur].h - LH));
+    setMapLabel();
+    if (state.zombie && to === 'house2'){
+      setTimeout(function(){
+        toast(state.doorBroken
+          ? '二楼是安全的——它们进了一楼，可楼梯它们爬不上来。'
+          : '二楼是安全的——丧尸爬不上来，只听得见楼下的拍门声。', 4200);
+      }, 520);
+    }
+    state.fade = 1;
+    state.fading = 0;
+  };
+  state.fade = 0;
+}
+
+var ACTS = {
+  sofa: function(o){
+    state.energy = Math.min(100, state.energy + 6);
+    state.mood = Math.min(100, state.mood + 8);
+    say('沙发是猫的（喵）');
+    sfxPurr();
+    toast('陷进沙发垫子里，阳光正好晒到背上。', 2400);
+  },
+  table: function(o){
+    state.mood = Math.min(100, state.mood + 4);
+    sfxStep();
+    toast('茶几上有个遥控器——还有半杯凉白开，我闻了闻，不喝。');
+  },
+  tv: function(o){
+    state.tvOn = !state.tvOn;
+    sfxTv(state.tvOn);
+    o.fx = { t: 0, type: 'tv', on: state.tvOn };
+    if (state.tvOn){
+      say('这个小鱼会动！');
+      toast('电视开了，屏幕上有一群小鱼游来游去。橘小满坐下不动了。', 3000);
+      state.mood = Math.min(100, state.mood + 10);
+    } else {
+      toast('啪，电视关了。小鱼跑掉了。');
+    }
+  },
+  fish: function(o){
+    state.satiety = Math.min(100, state.satiety + 3);
+    say('鱼……鱼……');
+    toast('鱼缸里的鱼隔着玻璃看我，我们互相看了很久。');
+    state.mood = Math.min(100, state.mood + 7);
+  },
+  cattree: function(o){
+    startClimb(o);
+  },
+  box: function(o){
+    state.inBox = !state.inBox;
+    if (state.inBox){
+      cat.x = o.x + o.w / 2; cat.y = o.y + o.h - 12;
+      say('这是我的城堡');
+      toast('钻进纸箱，只把耳朵露在外面。谁也别想找到我。');
+    } else {
+      toast('从纸箱里爬出来了，身上沾了点灰。');
+    }
+  },
+  yarn: function(o){
+    state.mood = Math.min(100, state.mood + 8);
+    o.fx = { t: 0, type: 'yarn' };
+    sfxStep();
+    var dx = cat.x - (o.x + o.w / 2), dy = cat.y - (o.y + o.h / 2);
+    var len = Math.hypot(dx, dy) || 1;
+    o.x += dx / len * 22; o.y += dy / len * 22; o.base = o.y + o.h;
+    say('抓到啦！');
+    toast('毛线球被我扒拉出去一段，线头缠在爪子上。');
+  },
+  window1: function(o){
+    state.mood = Math.min(100, state.mood + 5);
+    toast('窗外有棵大树，一只麻雀在跳。我尾巴抖了三下。');
+  },
+  doorOut: function(o){
+    sfxStep();
+    changeMap('yard', { x: 700, y: 250, dir: 'down' });
+    setTimeout(function(){ toast('推开大门——院子里有阳光，还有一只狗。'); }, 420);
+  },
+  doorIn: function(o){
+    sfxStep();
+    changeMap('house1', { x: 90, y: 436, dir: 'right' });
+    setTimeout(function(){ toast('回到家了，屋里比外面凉快。'); }, 420);
+  },
+  grandma: function(o){
+    if (state.grandmaDown){
+      say('奶奶……');
+      toast('奶奶倒在地上还没缓过来，毛衣掉在手边。先把它们打退——按 A 挥爪。', 3400);
+      return;
+    }
+    state.mood = Math.min(100, state.mood + 12);
+    state.energy = Math.min(100, state.energy + 3);
+    sfxPurr();
+    say('呼噜呼噜…');
+    toast('奶奶放下毛衣，手心在我背上慢慢摸。"饿不饿呀？"她问。', 3400);
+  },
+  fridge: function(o){
+    state.fridgeOpen = 1.2;
+    sfxFridge();
+    state.satiety = Math.min(100, state.satiety + 20);
+    say('有鱼！');
+    toast('冰箱门一开冷气扑脸，第二层放着一条小鱼。奶奶说那是给我留的。', 3400);
+  },
+  stove: function(o){
+    toast('灶台上盖着锅盖，还有一点点昨天炖肉的香味。');
+    state.mood = Math.min(100, state.mood + 4);
+  },
+  dtable: function(o){
+    state.mood = Math.min(100, state.mood + 6);
+    toast('跳上餐桌视察了一遍，桌子中间有个果盘——没我的份。');
+  },
+  bowl: function(o){
+    state.satiety = Math.min(100, state.satiety + 26);
+    state.mood = Math.min(100, state.mood + 8);
+    say('咕嘟咕嘟');
+    toast('碗里有温牛奶，喝到胡子都湿了。饱了。');
+  },
+  stairsUp: function(o){
+    sfxStep();
+    changeMap('house2', { x: 210, y: 480, dir: 'up' });
+    setTimeout(function(){ toast('一阶一阶跳上二楼，木头楼梯被踩得轻轻响。'); }, 420);
+  },
+  stairsDown: function(o){
+    sfxStep();
+    changeMap('house1', { x: 978, y: 640, dir: 'down' });
+    setTimeout(function(){ toast('下楼，尾巴扫过每一级台阶。'); }, 420);
+  },
+  shoes: function(o){
+    toast('鞋柜里全是奶奶的布鞋，我把头伸进去闻了闻——有太阳的味道。');
+    state.mood = Math.min(100, state.mood + 4);
+  },
+  bed: function(o){
+    state.sleep = 1;
+    say('呼……');
+    sfxPurr();
+    toast('被子是刚晒过的味道。我把自己卷成一个圈。', 3600);
+    setTimeout(function(){
+      state.energy = 100;
+      state.mood = Math.min(100, state.mood + 6);
+      setBars();
+    }, 2600);
+  },
+  desk: function(o){
+    toast('书桌上摊着没写完的信，台灯还是热的。');
+    state.mood = Math.min(100, state.mood + 4);
+  },
+  shelf: function(o){
+    toast('书架上的书脊一排排，我挨着蹭了一遍，很整齐。');
+    state.mood = Math.min(100, state.mood + 5);
+  },
+  catbed: function(o){
+    state.energy = Math.min(100, state.energy + 10);
+    state.mood = Math.min(100, state.mood + 7);
+    say('这个窝归我');
+    sfxPurr();
+    toast('这是我的专属小窝，垫子上全是我自己的味道。');
+  },
+  windowA: function(o){
+    toast('窗外能看到院子的树顶，一只鸟从树叶里钻出来。');
+    state.mood = Math.min(100, state.mood + 5);
+  },
+  windowB: function(o){
+    toast('阳台的窗开着一条缝，风把窗帘吹起来，我扑了两下。');
+    state.mood = Math.min(100, state.mood + 6);
+  },
+  dog: function(o){
+    sfxBark();
+    state.mood = Math.min(100, state.mood + 7);
+    o.fx = { t: 0, type: 'wag' };
+    say('你…你咬不咬？');
+    toast('大黄趴着没动，只把尾巴拍了两下地板。它不咬猫，它是看门的。', 3600);
+    setTimeout(function(){ say('汪。'); sfxBark(); }, 1200);
+  },
+  bigtree: function(o){
+    state.mood = Math.min(100, state.mood + 9);
+    state.energy = Math.max(0, state.energy - 3);
+    toast('爬上树杈，风从毛里穿过去。往下看，大黄正抬头看我。');
+  },
+  vat: function(o){
+    state.satiety = Math.min(100, state.satiety + 6);
+    toast('水缸里的水映着天，我喝了两口，胡子上挂着水珠。');
+  },
+  flowers: function(o){
+    state.mood = Math.min(100, state.mood + 8);
+    say('好闻');
+    toast('奶奶种的花都开了，我凑上去闻，鼻尖沾了一点花粉。');
+  },
+  laundry: function(o){
+    state.mood = Math.min(100, state.mood + 10);
+    toast('晾着的床单被风吹鼓起来，我从下面钻过去，又钻回来。');
+  },
+  stone: function(o){
+    toast('石桌被晒得暖暖的，我趴了一会儿，把肚皮摊开。');
+    state.energy = Math.min(100, state.energy + 8);
+  },
+  // ---- 街对面：李家 ----
+  nuncle: function(o){
+    if (state.zombie){
+      say('快进去！');
+      toast('李大爷拿蒲扇把我往门里赶："猫娃儿，快回屋，上楼！那些东西不会爬楼梯。"', 4200);
+      return;
+    }
+    state.mood = Math.min(100, state.mood + 8);
+    state.satiety = Math.min(100, state.satiety + 8);
+    say('喵～');
+    toast('李大爷坐在竹椅上摇蒲扇，看见我就笑："又跑来蹭饭了？"他掰了半个小鱼干放到我面前。', 4200);
+  },
+  nkid: function(o){
+    state.mood = Math.min(100, state.mood + 7);
+    toast('小满蹲在门口弹玻璃球，一颗滚到我脚边，我一爪子按住——他说这颗归我了。');
+  },
+  ncat: function(o){
+    state.mood = Math.min(100, state.mood + 9);
+    say('喵？');
+    sfxTrill();
+    toast('墙头上那只白猫叫"雪球"，我们隔着一排花盆对喵了三声，谁也没让谁。', 3600);
+  },
+  nchair: function(o){
+    state.energy = Math.min(100, state.energy + 8);
+    state.mood = Math.min(100, state.mood + 5);
+    sfxPurr();
+    toast('竹椅被太阳晒得温热，我摊在上面，竹条硌着背，出奇地舒服。');
+  },
+  ntable: function(o){
+    state.satiety = Math.min(100, state.satiety + 4);
+    toast('李家的小方桌上摆着搪瓷茶壶和一个茶碗，碗底剩一口凉茶，我舔了两下。');
+  },
+  bike: function(o){
+    say('叮铃～');
+    toast('我扒了一下自行车铃铛，"叮铃"一声，把自己吓得退了两步。');
+  },
+  mailbox: function(o){
+    toast('信箱里塞着一张报纸和一封挂号信，信封上写着奶奶的名字——我记住了。');
+  },
+  pots: function(o){
+    state.mood = Math.min(100, state.mood + 8);
+    toast('李家的月季开得比我家还旺，我凑过去闻，鼻尖被刺扎了一下。');
+  }
+};
+
+// ---- 猫爬架：按 E 起爬，长按 E 一路爬到顶，再按 E 跳下来 ----
+function startClimb(o){
+  state.climbObj = o;
+  state.climb = 0.02;
+  state.climbTop = false;
+  state.climbTick = 0;
+  cat.x = o.x + o.w / 2;
+  cat.y = o.y + o.h - 6;
+  cat.dir = 'up';
+  cat.moving = false;
+  sfxClaw();
+  sfxStep();
+  say('往上爬');
+  toast('按住 E 一直往上爬，到顶松开；再按一次 E 就跳下来。', 4600);
+}
+
+function endClimb(){
+  var o = state.climbObj;
+  var wasTop = state.climb >= 0.92;
+  state.climb = 0;
+  state.climbTop = false;
+  state.climbObj = null;
+  if (o){
+    cat.x = o.x + o.w / 2;
+    cat.y = o.y + o.h + 30;
+    cat.dir = 'down';
+  }
+  state.hop = 0.34;
+  sfxJump();
+  sfxLand(wasTop, 0.18);
+  sfxMeow(1.05, true);
+  if (wasTop){
+    say('跳下来了！');
+    toast('从最高一层一跃而下，落地几乎没有声音——猫都这样。', 3000);
+    state.mood = Math.min(100, state.mood + 6);
+  } else {
+    say('算了');
+    toast('从半截爬架上跳回地面。');
+  }
+  setBars();
+}
+
+// 互动时的额外拟音（原 ACTS 里已经有声的条目不再重复）
+var ACT_SFX = {
+  table: function(){ sfxClink(); },
+  fish: function(){ noise(0.25, 0.03, 480, 0, 1.8, 900); },
+  yarn: function(){ sfxPounce(); },
+  window1: function(){ if (Math.random() < 0.8) sfxBird(); },
+  windowA: function(){ if (Math.random() < 0.8) sfxBird(); },
+  windowB: function(){ sfxRustle(0.05); },
+  stove: function(){ noise(0.45, 0.04, 1400, 0, 0.5, 700); },
+  dtable: function(){ clink(0.055, 0.04); },
+  bowl: function(){ sfxSlurp(); },
+  shoes: function(){ sfxRustle(0.05); },
+  bed: function(){ sfxBreath(); },
+  desk: function(){ sfxRustle(0.05); },
+  shelf: function(){ sfxRustle(0.06); },
+  box: function(){ sfxRustle(0.09); },
+  flowers: function(){ sfxRustle(0.03); },
+  laundry: function(){ sfxRustle(0.08); },
+  vat: function(){ sfxLap(); },
+  bigtree: function(){ sfxRustle(0.07); },
+  stone: function(){ tone(140, 0.3, 'sine', 0.018, 110); },
+  doorOut: function(){ sfxDoor(); },
+  doorIn: function(){ sfxDoor(); },
+  stairsUp: function(){ sfxStep(); sfxStep(); },
+  stairsDown: function(){ sfxStep(); sfxStep(); },
+  nuncle: function(){ sfxMeow(1.12, true); },
+  nkid: function(){ clink(0.05, 0.02); },
+  ncat: function(){ sfxTrill(); },
+  nchair: function(){ creak(0.45, 0.022, 210, 320); },
+  ntable: function(){ sfxSlurp(); },
+  bike: function(){ sfxClink(); clink(0.07, 0.12); },
+  mailbox: function(){ sfxRustle(0.05); },
+  pots: function(){ sfxRustle(0.04); }
+};
+
+function interact(){
+  if (state.climb > 0){ endClimb(); return; }
+  var o = nearestObject();
+  if (!o){ sfxMeow(rnd(0.95, 1.1)); say('喵。'); return; }
+  discover(o);
+  var fn = ACTS[o.act], sf = ACT_SFX[o.act];
+  if (sf) sf(o);
+  if (fn) fn(o);
+  setBars();
+}
+
+// ============================================================
+// 7. 输入
+// ============================================================
+window.addEventListener('keydown', function(e){
+  audioInit();
+  var k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
+  keys[k] = true;
+  // e.repeat 过滤：长按只算一次交互，攀爬进度由 update 逐帧推进
+  if (k === 'e' && !e.repeat){ if (state.started) interact(); }
+  if (k === 'a' && !e.repeat && state.started) catSwing();
+  if (k === 'm' && !e.repeat && state.started){
+    var on = musicToggle();
+    sfxClick();
+    toast(on ? '背景音乐：开' : '背景音乐：关');
+  }
+  if (k === ' '){ if (state.started){ if (Math.random() < 0.45) sfxTrill(); else sfxMeow(rnd(0.9, 1.15)); say('喵～'); state.mood = Math.min(100, state.mood + 1); } }
+});
+window.addEventListener('keyup', function(e){ keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', function(){ keys = {}; });
+
+document.getElementById('start').addEventListener('click', function(){
+  audioInit();
+  sfxClick();
+  musicMode('calm');
+  document.getElementById('veil').classList.add('hide');
+  state.started = true;
+  sfxMeow(1.05);
+  setTimeout(function(){ toast('先用 WASD 走两步，靠近东西按 E。', 4200); }, 700);
+});
+
+// —— 生化危机 / 重置 ——
+var elZ = document.getElementById('zbtn');
+var elT = document.getElementById('tbtn');
+function beginZombie(){
+  if (state.zombie) return;
+  if (state.raid) endRaid();
+  state.zombie = true;
+  state.zombieKnock = 1.2;
+  state.zombieScare = 0;
+  state.doorCrack = 0;
+  state.doorShake = 0;
+  state.doorBroken = false;
+  state.doorBreakFx = 0;
+  state.brokenToastAt = -99;
+  state.waveClear = false;
+  state.grandmaDown = false;
+  state.kills = 0;
+  indoorZ.length = 0;
+  spawnHorde();
+  elZ.classList.add('on');
+  elZ.innerHTML = '<i>↺</i>重置<small>点击恢复</small>';
+  sfxHorde();
+  sfxScare();
+  tension(0.32);
+  musicMode('crisis');
+  setMapLabel();
+  if (cur === 'yard') toast('丧尸从院门口和两侧冲进来！跑起来，或者躲回屋里。', 4200);
+  else toast('院门外传来一片嘶吼……它们正往门口聚。', 4200);
+}
+function endZombie(){
+  var wasDown = state.grandmaDown;
+  state.zombie = false;
+  horde.length = 0;
+  state.zombieKnock = 0;
+  state.zombieScare = 0;
+  state.doorCrack = 0;
+  state.doorShake = 0;
+  state.doorBroken = false;
+  state.doorBreakFx = 0;
+  state.brokenToastAt = -99;
+  state.waveClear = false;
+  state.grandmaDown = false;
+  state.kills = 0;
+  indoorZ.length = 0;
+  elZ.classList.remove('on');
+  elZ.innerHTML = '<i>🧟</i>生化危机<small>点击触发</small>';
+  sfxDing();
+  sfxRelief();
+  tension(0);
+  musicMode('calm');
+  setMapLabel();
+  if (wasDown) toast('重置完毕：丧尸散了，奶奶也拍拍衣服站起来了。', 3800);
+  else toast('一切恢复正常，院子又安静了。', 3400);
+}
+elZ.addEventListener('click', function(){
+  audioInit();
+  sfxClick();
+  if (state.zombie) endZombie(); else beginZombie();
+});
+elT.addEventListener('click', function(){
+  audioInit();
+  sfxClick();
+  if (state.raid) endRaid(); else beginRaid();
+});
+
+// ============================================================
+// 8. 更新
+// ============================================================
+function update(dt){
+  state.t += dt;
+  audioUpdate(dt);
+
+  // 淡入淡出
+  if (state.fading){
+    if (state.fade < 1) state.fade = Math.min(1, state.fade + dt * 3.2);
+    if (state.fade >= 1 && state.fadeCb){ var cb = state.fadeCb; state.fadeCb = null; cb(); }
+  }
+
+  // 攀爬推进：长按 E 一路往上，到顶就封顶
+  if (state.climb > 0){
+    if (keys['e']){
+      state.climb = Math.min(1, state.climb + dt * 0.62);
+      state.climbTick -= dt;
+      if (state.climbTick <= 0){ state.climbTick = 0.15; sfxClaw(); }
+      if (state.climb >= 1 && !state.climbTop){
+        state.climbTop = true;
+        say('到顶了！');
+        sfxPurr();
+        state.mood = Math.min(100, state.mood + 9);
+        state.energy = Math.min(100, state.energy + 4);
+        toast('爬到最高一层，整间客厅都在脚下——我是这里的王。（按 E 跳下来）', 4200);
+        setBars();
+      }
+    }
+  }
+  if (state.hop > 0) state.hop = Math.max(0, state.hop - dt);
+  if (state.swing > 0) state.swing = Math.max(0, state.swing - dt);
+
+  // 移动
+  var sp = (keys['shift'] ? 236 : 146);
+  var dx = 0, dy = 0;
+  if (keys['arrowleft'] || (keys['a'] && !state.zombie)) dx -= 1;
+  if (keys['d'] || keys['arrowright']) dx += 1;
+  if (keys['w'] || keys['arrowup']) dy -= 1;
+  if (keys['s'] || keys['arrowdown']) dy += 1;
+  var len = Math.hypot(dx, dy);
+  cat.moving = len > 0 && state.started && !(state.climb > 0);
+  if (cat.moving && !state.inBox){
+    dx /= len; dy /= len;
+    if (Math.abs(dx) > Math.abs(dy)) cat.dir = dx > 0 ? 'right' : 'left';
+    else cat.dir = dy > 0 ? 'down' : 'up';
+    var nx = cat.x + dx * sp * dt;
+    var ny = cat.y + dy * sp * dt;
+    if (!blocked(nx, cat.y, 14)) cat.x = nx;
+    if (!blocked(cat.x, ny, 14)) cat.y = ny;
+    cat.anim += dt * (sp > 200 ? 15 : 10);
+    if (state.t - state.lastStep > (sp > 200 ? 0.22 : 0.34)){ state.lastStep = state.t; sfxStep(); }
+  }
+
+  // 相机
+  var tx = maps[cur].w > LW ? clamp(cat.x - LW / 2, 0, maps[cur].w - LW) : (maps[cur].w - LW) / 2;
+  var ty = maps[cur].h > LH ? clamp(cat.y - LH / 2, 0, maps[cur].h - LH) : (maps[cur].h - LH) / 2;
+  cam.x = lerp(cam.x, tx, Math.min(1, dt * 6));
+  cam.y = lerp(cam.y, ty, Math.min(1, dt * 6));
+
+  // 走进院子的门洞就自动回屋
+  if (cur === 'yard' && !state.fading && cat.y < 180 && cat.x > 592 && cat.x < 702){
+    changeMap('house1', { x: 86, y: 448, dir: 'right' });
+    setTimeout(function(){ toast('一进门就是熟悉的味道。'); }, 420);
+  }
+
+  // 走过马路到对面李家
+  if (cur === 'yard' && !state.atNeighbor && cat.y > 1146){
+    state.atNeighbor = true;
+    toast('马路对面是李家的院子：李大爷摇着蒲扇，小满蹲着弹玻璃球，墙头上还蹲着白猫。', 4400);
+  }
+
+  // 数值缓慢变化
+  state.satiety = clamp(state.satiety - dt * 0.28, 0, 100);
+  state.energy = clamp(state.energy - dt * 0.16, 0, 100);
+  state.mood = clamp(state.mood - dt * 0.10, 0, 100);
+  if (state.sleep > 0){ state.sleep -= dt; }
+  if (state.fridgeOpen > 0) state.fridgeOpen -= dt;
+
+  // 气泡
+  for (var i = bubbles.length - 1; i >= 0; i--){
+    bubbles[i].t += dt;
+    bubbles[i].y -= dt * 14;
+    if (bubbles[i].t > bubbles[i].life) bubbles.splice(i, 1);
+  }
+  // 蝴蝶
+  for (var bi = 0; bi < butterflies.length; bi++){
+    var bf = butterflies[bi];
+    bf.t += dt * bf.sp;
+    bf.x += Math.sin(bf.t * 1.7) * 26 * dt;
+    bf.y += Math.cos(bf.t * 2.3) * 18 * dt;
+  }
+  // 鸟
+  for (var bj = 0; bj < birds.length; bj++){
+    var bd = birds[bj];
+    bd.x += bd.sp * dt;
+    if (bd.x > 1400){ bd.x = -200; bd.y = rnd(110, 250); }
+  }
+
+  // 街道上的行人：走到边界就消失，再从另一头补一个
+  for (var qi = peds.length - 1; qi >= 0; qi--){
+    var pd = peds[qi];
+    pd.x += pd.sp * pd.dir * dt;
+    pd.t += dt;
+    if (pd.x < -240 || pd.x > 1660) peds.splice(qi, 1);
+  }
+  while (peds.length < 11) peds.push(newPed(Math.random() < 0.5 ? -1 : 1));
+
+  // 大黄：平时在院子里随意溜达；土匪一来就疯了一样扑上去咬
+  if (dogObj && cur === 'yard'){
+    if (dogBiteCd > 0) dogBiteCd -= dt;
+    var dcx0 = dogObj.x + dogObj.w / 2, dcy0 = dogObj.y + dogObj.h / 2;
+    var dogFoe = state.raid ? nearestBandit(dcx0, dcy0) : null;
+    if (dogFoe){
+      var fdx = dogFoe.x - dcx0, fdy = dogFoe.y + 18 - dcy0;
+      var fd = Math.hypot(fdx, fdy) || 1;
+      dogObj.moving = fd > 30;
+      if (Math.abs(fdx) > 8) dogObj.face = fdx > 0 ? 1 : -1;
+      if (fd < 76){                                  // 咬住不放
+        if (dogBiteCd <= 0){
+          dogBiteCd = 0.5;
+          sfxBark(Math.random() < 0.5);
+          sfxStick();
+          banditHit(dogFoe, dcx0, dcy0, true);
+          state.shake = Math.max(state.shake, 0.1);
+        }
+      } else {
+        var fxx = dogObj.x + fdx / fd * 172 * dt;
+        var fyy = dogObj.y + fdy / fd * 172 * dt;
+        if (dogFree(fxx, fyy, dogObj)){ dogObj.x = fxx; dogObj.y = fyy; dogObj.base = dogObj.y + dogObj.h + 6; }
+      }
+    } else if (dogMove.wait > 0){
+      dogMove.wait -= dt;
+      dogObj.moving = false;
+    } else {
+      var dcx = dogObj.x + dogObj.w / 2, dcy = dogObj.y + dogObj.h / 2;
+      var ddx = dogMove.tx - dcx, ddy = dogMove.ty - dcy;
+      var dd = Math.hypot(ddx, ddy);
+      if (dd < 12){
+        dogObj.moving = false;
+        dogMove.wait = rnd(1.4, 3.6);
+        var dopt = DOG_SITES[Math.floor(Math.random() * DOG_SITES.length)];
+        dogMove.tx = dopt[0]; dogMove.ty = dopt[1];
+      } else {
+        dogObj.moving = true;
+        var dsp = 54 * dt;
+        var ndx = dogObj.x + ddx / dd * dsp;
+        var ndy = dogObj.y + ddy / dd * dsp;
+        if (dogFree(ndx, ndy, dogObj)){
+          if (Math.abs(ddx) > 8) dogObj.face = ddx > 0 ? 1 : -1;
+          dogObj.x = ndx; dogObj.y = ndy;
+          dogObj.base = dogObj.y + dogObj.h + 6;
+        } else {
+          dogObj.moving = false;
+          dogMove.wait = 0.8;
+          var dopt2 = DOG_SITES[Math.floor(Math.random() * DOG_SITES.length)];
+          dogMove.tx = dopt2[0]; dogMove.ty = dopt2[1];
+        }
+      }
+    }
+  }
+
+  // 奶奶在客厅里走走停停
+  if (granObj && cur === 'house1' && !state.grandmaDown){
+    if (granMove.wait > 0){
+      granMove.wait -= dt;
+      granObj.moving = false;
+    } else {
+      var gcx = granObj.x + granObj.w / 2, gcy = granObj.y + granObj.h / 2;
+      var gdx = granMove.tx - gcx, gdy = granMove.ty - gcy;
+      var gd = Math.hypot(gdx, gdy);
+      if (gd < 14){
+        granObj.moving = false;
+        granMove.wait = rnd(1.8, 4.4);
+        var gp = GRAN_SITES[Math.floor(Math.random() * GRAN_SITES.length)];
+        granMove.tx = gp[0]; granMove.ty = gp[1];
+      } else {
+        var gnx = granObj.x + gdx / gd * 24 * dt;
+        var gny = granObj.y + gdy / gd * 24 * dt;
+        if (granFree(gnx, gny, granObj)){
+          granObj.moving = true;
+          granObj.x = gnx; granObj.y = gny;
+          granObj.base = granObj.y + granObj.h;
+        } else {
+          granObj.moving = false;
+          granMove.wait = 0.9;
+          var gp2 = GRAN_SITES[Math.floor(Math.random() * GRAN_SITES.length)];
+          granMove.tx = gp2[0]; granMove.ty = gp2[1];
+        }
+      }
+    }
+  }
+
+  // 生化危机：丧尸追猫；猫躲进屋子后它们堵在门口拍门
+  if (state.zombieScare > 0) state.zombieScare -= dt;
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.7);
+  if (state.zombie){
+    var inHouse = cur !== 'yard';
+    for (var zi = 0; zi < horde.length; zi++){
+      var z = horde[zi];
+      if (z.gone) continue;
+      if (z.hurt > 0) z.hurt -= dt;
+      if (z.down){ z.downT += dt; if (z.downT > 2.2) z.gone = true; continue; }
+      // 先夹回可走范围，再看该往哪走
+      if (z.y < 200) z.y = 200;
+      if (z.y > 1402) z.y = 1402;
+      if (z.x < 52) z.x = 52;
+      if (z.x > 1348) z.x = 1348;
+      var tg = hordeTarget(z, zi, inHouse);
+      var tgx = tg[0], tgy = tg[1];
+      var zdx = tgx - z.x, zdy = tgy - z.y;
+      var zd = Math.hypot(zdx, zdy) || 1;
+      var closeToCat = (!inHouse && Math.hypot(z.x - cat.x, z.y - cat.y) < 52);
+      if (closeToCat){
+        z.knockT = 0;
+      } else if (zd > 18){
+        zStep(z, tgx, tgy, z.sp * (inHouse ? 0.8 : 1), dt, maps.yard, 13);
+        if (Math.abs(zdx) > 4) z.face = zdx > 0 ? -1 : 1;
+        z.knockT = 0;
+      } else {
+        z.knockT = 1;
+      }
+      z.base = z.y + 26;
+      z.moanT -= dt;
+      if (z.moanT <= 0){
+        z.moanT = rnd(2.6, 6.5);
+        if (Math.random() < 0.55) sfxMoan();
+      }
+      // 被追上的惊吓
+      if (!inHouse && state.zombieScare <= 0 && Math.hypot(z.x - cat.x, z.y - cat.y) < 36){
+        state.zombieScare = 3.4;
+        state.shake = 0.4;
+        sfxScare(); sfxHiss(); say('喵！！');
+        state.mood = clamp(state.mood - 4, 0, 100);
+        state.energy = clamp(state.energy - 2, 0, 100);
+        toast('它扑到面前了！快跑——按 Shift 冲刺，或者开门进屋。', 3000);
+      }
+    }
+    // 丧尸之间互相挤开，别叠成一坨
+    for (var za = 0; za < horde.length; za++){
+      for (var zb = za + 1; zb < horde.length; zb++){
+        var A2 = horde[za], B2 = horde[zb];
+        if (A2.gone || B2.gone || A2.down || B2.down) continue;
+        var sx2 = B2.x - A2.x, sy2 = B2.y - A2.y;
+        var sd2 = Math.hypot(sx2, sy2);
+        if (sd2 > 0.01 && sd2 < 34){
+          var pushD = (34 - sd2) / 2;
+          var ux2 = sx2 / sd2, uy2 = sy2 / sd2;
+          var ax2 = A2.x - ux2 * pushD, ay2 = A2.y - uy2 * pushD;
+          var bx2 = B2.x + ux2 * pushD, by2 = B2.y + uy2 * pushD;
+          if (!zHit(ax2, ay2, 13, maps.yard)){ A2.x = ax2; A2.y = ay2; }
+          if (!zHit(bx2, by2, 13, maps.yard)){ B2.x = bx2; B2.y = by2; }
+        }
+      }
+    }
+    // 门破后进屋的那几只：只在一楼追猫；猫上了二楼，它们就够不着了
+    for (var iz2 = 0; iz2 < indoorZ.length; iz2++){
+      var iz = indoorZ[iz2];
+      if (iz.gone) continue;
+      if (iz.hurt > 0) iz.hurt -= dt;
+      if (iz.down){ iz.downT += dt; if (iz.downT > 2.2) iz.gone = true; continue; }
+      var px = iz.x, py = iz.y;
+      var itx, ity;
+      if (iz.role === 'gran' && !state.grandmaDown){ itx = GRAN_X; ity = GRAN_Y; }   // 头几只先去撞奶奶
+      else if (cur === 'house1' && !state.fading){ itx = cat.x; ity = cat.y - 8; }
+      else { itx = 108; ity = 450; }
+      var dCatIn = Math.hypot(iz.x - cat.x, iz.y - cat.y);
+      var nxt = hNext(iz, itx, ity);         // 隔墙就先走到门洞，不硬穿
+      var idist = Math.hypot(nxt[0] - iz.x, nxt[1] - iz.y);
+      if (cur === 'house1' && dCatIn < 32){
+        iz.knockT = 1;
+      } else if (idist > 18){
+        iz.knockT = 0;
+        zStep(iz, nxt[0], nxt[1], iz.sp * 0.9, dt, maps.house1, 14);
+        if (Math.abs(nxt[0] - iz.x) > 3) iz.face = nxt[0] > iz.x ? -1 : 1;
+      } else {
+        iz.knockT = 1;
+      }
+      iz.x = clamp(iz.x, 44, maps.house1.w - 44);
+      iz.y = clamp(iz.y, 46, maps.house1.h - 44);
+      if (zHit(iz.x, iz.y, 14, maps.house1)){ iz.x = px; iz.y = py; }
+      iz.base = iz.y + 26;
+      if (iz.role === 'gran' && !state.grandmaDown && Math.hypot(iz.x - GRAN_X, iz.y - GRAN_Y) < 46){
+        downGrandma();
+        iz.role = 'in';
+      }
+      iz.moanT -= dt;
+      if (iz.moanT <= 0){ iz.moanT = rnd(2.2, 5.5); if (Math.random() < 0.6) sfxMoan(); }
+      if (cur === 'house1' && state.zombieScare <= 0 && dCatIn < 40){
+        state.zombieScare = 3.6;
+        state.shake = 0.45;
+        sfxScare(); sfxHiss(); say('喵！！');
+        state.mood = clamp(state.mood - 3, 0, 100);
+        state.energy = clamp(state.energy - 2, 0, 100);
+        toast('它跟进屋了！往楼梯跑——上了二楼它们就上不来。', 3000);
+        iz.x += (iz.x - cat.x) * 0.08;
+        iz.y += (iz.y - cat.y) * 0.08;
+      }
+    }
+    for (var ia = 0; ia < indoorZ.length; ia++){
+      for (var ib = ia + 1; ib < indoorZ.length; ib++){
+        var A3 = indoorZ[ia], B3 = indoorZ[ib];
+        if (A3.gone || B3.gone || A3.down || B3.down) continue;
+        var sx3 = B3.x - A3.x, sy3 = B3.y - A3.y;
+        var sd3 = Math.hypot(sx3, sy3);
+        if (sd3 > 0.01 && sd3 < 32){
+          var pd3 = (32 - sd3) / 2;
+          var ux3 = sx3 / sd3, uy3 = sy3 / sd3;
+          var ax3 = A3.x - ux3 * pd3, ay3 = A3.y - uy3 * pd3;
+          var bx3 = B3.x + ux3 * pd3, by3 = B3.y + uy3 * pd3;
+          if (!zHit(ax3, ay3, 14, maps.house1)){ A3.x = ax3; A3.y = ay3; }
+          if (!zHit(bx3, by3, 14, maps.house1)){ B3.x = bx3; B3.y = by3; }
+        }
+      }
+    }
+    // 全打完了：奶奶自己爬起来
+    if (!state.waveClear && liveCount() === 0 && (state.zombie || horde.length || indoorZ.length)){
+      state.waveClear = true;
+      state.mood = clamp(state.mood + 8, 0, 100);
+      musicMode('calm');
+      setBars();
+      if (state.grandmaDown) restoreGrandma(true);
+      else toast('丧尸全被打退了！家里暂时安静下来。', 4000);
+    }
+
+
+    // 门被拍：裂缝一道接一道；攒够六道门就被撞开，尸群涌进一楼（二楼永远安全）
+    state.zombieKnock -= dt;
+    if (state.doorShake > 0) state.doorShake -= dt;
+    if (state.doorBreakFx > 0) state.doorBreakFx = Math.max(0, state.doorBreakFx - dt * 0.8);
+    if (state.zombieKnock <= 0){
+      var atDoor = 0;
+      for (var zj = 0; zj < horde.length; zj++){
+        var zz = horde[zj];
+        // 只要挤到了门口就算（哪怕猫正站在门边、它们顾不上拍）
+        if (!zz.gone && Math.abs(zz.x - 648) < 90 && Math.abs(zz.y - 232) < 74) atDoor++;
+      }
+      if (atDoor >= 3){
+        var upstairs = (cur === 'house2');
+        state.zombieKnock = state.doorBroken ? 2.2 : 2.8;
+        if (!state.doorBroken){
+          // 缝照样往上加（门在楼下，你人在二楼也挡不住它裂）
+          state.doorCrack = Math.min(CRACK_SEEDS.length, state.doorCrack + 1);
+          if (upstairs){
+            noise(0.14, 0.05, 160, 0, 0.6, 90, 'lowpass');
+            state.zombieScare = 0;
+          } else {
+            state.shake = 0.5;
+            state.doorShake = 0.7;
+            sfxKnock();
+            sfxSplit();
+          }
+          if (state.doorCrack >= CRACK_SEEDS.length){
+            breakDoor();
+          } else if (upstairs){
+            toast('楼下咚咚地拍门，门板又裂了一道（' + state.doorCrack + '/' + CRACK_SEEDS.length +
+              '）——可它们上不来，二楼是安全的。', 3600);
+          } else {
+            if (cur === 'house1'){
+              toast(atDoor + ' 只丧尸在拍门，门板咚咚作响……已经裂了 ' + state.doorCrack + ' 道缝，还在往上加。', 4200);
+            } else {
+              toast(atDoor + ' 只丧尸在撞门，门板上的缝越来越多（' + state.doorCrack + '/' + CRACK_SEEDS.length + '）。', 3600);
+            }
+            state.mood = clamp(state.mood - 2, 0, 100);
+          }
+        } else if (upstairs){
+          noise(0.14, 0.05, 160, 0, 0.6, 90, 'lowpass');
+          state.zombieScare = 0;
+          if (state.t - state.brokenToastAt > 8){
+            state.brokenToastAt = state.t;
+            toast('它们在一楼来回蹭，楼梯口就在那儿——可它们上不来。二楼是安全的。', 3800);
+          }
+        } else {
+          state.shake = 0.35;
+          sfxKnock();
+          if (state.t - state.brokenToastAt > 8){
+            state.brokenToastAt = state.t;
+            if (cur === 'house1') toast('它们已经进屋了！别停在门口——上楼，二楼它们上不来。', 3600);
+            else toast('门口的尸群还在往里挤，快回屋上楼。', 3400);
+          }
+        }
+      }
+    }
+  }
+  // 土匪：院里的往屋门口冲（到门口就钻进一楼的屋）
+  for (var byb = 0; byb < banditsYard.length; byb++){
+    var bY = banditsYard[byb];
+    if (bY.gone) continue;
+    if (bY.hurt > 0) bY.hurt -= dt;
+    if (bY.down){ bY.downT += dt; if (bY.downT > 2.2) bY.gone = true; continue; }
+    // 撞到屋门口：进屋，去找奶奶
+    if (bY.y < 212 && bY.x > 586 && bY.x < 708){
+      bY.x = RAID_IN_POS.x; bY.y = RAID_IN_POS.y;
+      bY.base = bY.y + 30; bY.face = 1;
+      banditsIn.push(bY);
+      banditsYard.splice(byb, 1); byb--;
+      sfxDoor();
+      continue;
+    }
+    var byx = 648, byy = 206;
+    zStep(bY, byx, byy, bY.sp, dt, maps.yard, 13);
+    if (Math.abs(byx - bY.x) > 3) bY.face = byx > bY.x ? 1 : -1;
+    bY.base = bY.y + 30;
+    bY.shoutT -= dt;
+    if (bY.shoutT <= 0){
+      bY.shoutT = rnd(2.2, 5.5);
+      if (Math.random() < 0.6) sfxShout();
+    }
+  }
+  // 屋内土匪：冲奶奶（奶奶倒了就在门厅待着，不追猫，随你打不打）
+  for (var bi4 = 0; bi4 < banditsIn.length; bi4++){
+    var bI = banditsIn[bi4];
+    if (bI.gone) continue;
+    if (bI.hurt > 0) bI.hurt -= dt;
+    if (bI.down){ bI.downT += dt; if (bI.downT > 2.2) bI.gone = true; continue; }
+    var bpx = bI.x, bpy = bI.y;
+    var bt = state.grandmaDown ? [RAID_IN_POS.x, RAID_IN_POS.y] : [GRAN_X, GRAN_Y];
+    var bn = hNext(bI, bt[0], bt[1]);
+    if (Math.hypot(bn[0] - bI.x, bn[1] - bI.y) > 16){
+      zStep(bI, bn[0], bn[1], bI.sp, dt, maps.house1, 13);
+      if (Math.abs(bn[0] - bI.x) > 3) bI.face = bn[0] > bI.x ? 1 : -1;
+    }
+    bI.x = clamp(bI.x, 44, maps.house1.w - 44);
+    bI.y = clamp(bI.y, 46, maps.house1.h - 44);
+    if (zHit(bI.x, bI.y, 13, maps.house1)){ bI.x = bpx; bI.y = bpy; }
+    bI.base = bI.y + 30;
+    if (!state.grandmaDown && Math.hypot(bI.x - GRAN_X, bI.y - GRAN_Y) < 50){
+      downGrandma();
+      sfxStick();
+      state.shake = 0.6;
+    }
+  }
+  for (var ia4 = 0; ia4 < banditsIn.length; ia4++){
+    for (var ib4 = ia4 + 1; ib4 < banditsIn.length; ib4++){
+      var C4 = banditsIn[ia4], D4 = banditsIn[ib4];
+      if (C4.gone || D4.gone || C4.down || D4.down) continue;
+      var csx = D4.x - C4.x, csy = D4.y - C4.y;
+      var csd = Math.hypot(csx, csy);
+      if (csd > 0.01 && csd < 32){
+        var cpd = (32 - csd) / 2, cux = csx / csd, cuy = csy / csd;
+        var cax = C4.x - cux * cpd, cay = C4.y - cuy * cpd;
+        var cbx = D4.x + cux * cpd, cby = D4.y + cuy * cpd;
+        if (!zHit(cax, cay, 13, maps.house1)){ C4.x = cax; C4.y = cay; }
+        if (!zHit(cbx, cby, 13, maps.house1)){ D4.x = cbx; D4.y = cby; }
+      }
+    }
+  }
+  // 土匪全被打跑
+  if (state.raid && !state.raidClear && liveBandits() === 0){
+    state.raidClear = true;
+    state.mood = clamp(state.mood + 10, 0, 100);
+    musicMode('calm');
+    setBars(); setMapLabel();
+    if (state.grandmaDown) restoreGrandma(true);
+    else toast('土匪被大黄咬跑了！院子又安静下来。', 4000);
+  }
+
+  // 提示条
+  if (state.climb > 0 && state.started){
+    elHint.classList.add('on');
+    if (state.climb >= 1) elHintTxt.textContent = '到顶了，按 E 跳下来';
+    else if (keys['e']) elHintTxt.textContent = '正往上爬…（到顶松开）';
+    else elHintTxt.textContent = '按住 E 继续往上爬';
+  } else {
+    var o = nearestObject();
+    if (o && state.started){
+      elHint.classList.add('on');
+      elHintTxt.textContent = hintFor(o);
+    } else {
+      elHint.classList.remove('on');
+    }
+  }
+
+  // toast
+  if (toastTimer > 0){
+    toastTimer -= dt;
+    if (toastTimer <= 0) elToast.classList.remove('on');
+  }
+
+  // 状态条（降频）
+  if (state.t % 1 < dt) setBars();
+}
+
+function hintFor(o){
+  var t = {
+    sofa: '跳上沙发躺一会儿', table: '看一看茶几上有什么', tv: '按遥控器',
+    fish: '看鱼缸里的鱼', cattree: '按 E 开始爬（长按到顶）', box: '钻进纸箱',
+    yarn: '玩毛线球', window1: '看看窗外', doorOut: '推门出去',
+    doorIn: '回家', grandma: '蹭蹭奶奶', fridge: '开冰箱',
+    stove: '闻闻锅里', dtable: '跳上餐桌', bowl: '喝牛奶',
+    stairsUp: '上楼', stairsDown: '下楼', shoes: '闻闻鞋柜',
+    bed: '跳上床睡觉', desk: '看看书桌', shelf: '蹭蹭书架',
+    catbed: '钻进我的小窝', windowA: '看院子', windowB: '看阳台',
+    dog: '靠近大黄', bigtree: '爬树', vat: '喝水缸的水',
+    flowers: '闻花', laundry: '钻床单', stone: '趴上石桌',
+    nuncle: '跟李大爷打招呼', nkid: '看小满弹玻璃球', ncat: '跟墙头的白猫对喵',
+    nchair: '躺一躺竹椅', ntable: '舔舔茶碗', bike: '按一下车铃',
+    mailbox: '看看信箱', pots: '闻闻月季'
+  };
+  return t[o.act] || o.name;
+}
+
+// ============================================================
+// 9. 绘制：地板与墙
+// ============================================================
+// 街上走路的行人
+function drawPed(g, p, t){
+  var sw = Math.sin(p.t * 9) * 3.4;
+  g.save();
+  g.translate(p.x, p.y);
+  g.scale(p.dir * p.s, p.s);
+  // 影子
+  g.fillStyle = 'rgba(40,32,20,.16)';
+  g.beginPath(); g.ellipse(0, 16, 11, 4.6, 0, 0, 7); g.fill();
+  // 腿
+  g.strokeStyle = '#3f4a58'; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-3.5, 3); g.lineTo(-3.5 + sw, 15); g.stroke();
+  g.beginPath(); g.moveTo(3.5, 3); g.lineTo(3.5 - sw, 15); g.stroke();
+  // 身体
+  g.fillStyle = p.c;
+  rr(g, -8, -11, 16, 17, 6); g.fill();
+  // 手臂
+  g.strokeStyle = p.c; g.lineWidth = 4.4;
+  g.beginPath(); g.moveTo(-6, -6); g.lineTo(-9 - sw * 0.7, 4); g.stroke();
+  g.beginPath(); g.moveTo(6, -6); g.lineTo(9 + sw * 0.7, 4); g.stroke();
+  // 头
+  g.fillStyle = '#f2cda8';
+  g.beginPath(); g.arc(0, -18, 8, 0, 7); g.fill();
+  // 头发 / 帽子
+  g.fillStyle = p.hat ? '#8d5a3a' : '#39302a';
+  g.beginPath(); g.arc(0, -19.5, 8, Math.PI, 0); g.fill();
+  if (p.hat){
+    g.fillStyle = '#8d5a3a';
+    rr(g, -9, -21, 18, 5, 2); g.fill();
+  }
+  g.restore();
+}
+
+function drawFloor(){
+  var m = maps[cur];
+  var g = ctx;
+  if (m.floor === 'wood' || m.floor === 'wood2'){
+    var base = m.floor === 'wood' ? '#cf9a5e' : '#d3a366';
+    var line = m.floor === 'wood' ? '#c08b4f' : '#c59257';
+    g.fillStyle = base;
+    g.fillRect(0, 0, m.w, m.h);
+    g.strokeStyle = line; g.lineWidth = 2;
+    for (var y = 0; y < m.h; y += 46){
+      g.beginPath(); g.moveTo(0, y); g.lineTo(m.w, y); g.stroke();
+      for (var x = ((y / 46) % 2) * 90; x < m.w; x += 180){
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 46); g.stroke();
+      }
+    }
+    // 厨房瓷砖
+    if (m === maps.house1){
+      g.fillStyle = '#e7e3d8';
+      g.fillRect(786, 26, 428, 534);
+      g.strokeStyle = '#d5d0c4'; g.lineWidth = 1.5;
+      for (var tx2 = 786; tx2 <= 1214; tx2 += 66){
+        g.beginPath(); g.moveTo(tx2, 26); g.lineTo(tx2, 560); g.stroke();
+      }
+      for (var ty2 = 26; ty2 <= 560; ty2 += 66){
+        g.beginPath(); g.moveTo(786, ty2); g.lineTo(1214, ty2); g.stroke();
+      }
+    }
+  } else {
+    // 草地
+    g.fillStyle = '#8fc268';
+    g.fillRect(0, 0, m.w, m.h);
+    for (var i = 0; i < 900; i++){
+      var gx = (i * 137.5) % m.w, gy = (i * 91.7) % m.h;
+      g.fillStyle = (i % 3 === 0) ? '#84b95e' : '#9acb74';
+      g.fillRect(gx, gy, 15, 5);
+    }
+    // 房子外墙（白墙 + 屋檐 + 窗 + 门洞）
+    g.fillStyle = '#f2e8d6';
+    g.fillRect(0, 0, m.w, 176);
+    g.fillStyle = '#e8dcc6';
+    g.fillRect(0, 0, m.w, 46);
+    g.fillStyle = 'rgba(120,90,50,.13)';
+    g.fillRect(0, 46, m.w, 12);
+    g.strokeStyle = 'rgba(205,190,165,.75)'; g.lineWidth = 2;
+    for (var wy = 72; wy < 172; wy += 24){
+      g.beginPath(); g.moveTo(0, wy); g.lineTo(m.w, wy); g.stroke();
+    }
+    var wins = [[150, 84], [392, 84], [898, 84], [1128, 84]];
+    for (var wi = 0; wi < wins.length; wi++){
+      var wx2 = wins[wi][0], wy2 = wins[wi][1];
+      g.fillStyle = '#8ecfe0';
+      rr(g, wx2, wy2, 110, 64, 6); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.32)';
+      rr(g, wx2 + 6, wy2 + 6, 98, 24, 4); g.fill();
+      g.strokeStyle = '#c9b391'; g.lineWidth = 4;
+      rr(g, wx2, wy2, 110, 64, 6); g.stroke();
+      g.beginPath(); g.moveTo(wx2 + 55, wy2); g.lineTo(wx2 + 55, wy2 + 64); g.stroke();
+      g.fillStyle = '#dcc9a8';
+      g.fillRect(wx2 - 8, wy2 + 64, 126, 9);
+    }
+    // 门洞
+    g.fillStyle = '#4a3320';
+    rr(g, 590, 62, 114, 114, 6); g.fill();
+    g.fillStyle = 'rgba(255,206,130,.5)';
+    rr(g, 600, 70, 94, 106, 4); g.fill();
+
+    // ---- 院外的人行道 + 马路 ----
+    g.fillStyle = '#d9d1be';
+    g.fillRect(0, 900, m.w, 60);
+    g.strokeStyle = 'rgba(178,168,146,.6)'; g.lineWidth = 2;
+    for (var px2 = 0; px2 < m.w; px2 += 58){
+      g.beginPath(); g.moveTo(px2, 900); g.lineTo(px2, 960); g.stroke();
+    }
+    g.beginPath(); g.moveTo(0, 930); g.lineTo(m.w, 930); g.stroke();
+    // 路缘石
+    g.fillStyle = '#c3baa5';
+    g.fillRect(0, 960, m.w, 12);
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillRect(0, 960, m.w, 3);
+    // 马路
+    g.fillStyle = '#5f5e5b';
+    g.fillRect(0, 972, m.w, 118);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    g.fillRect(0, 972, m.w, 6);
+    for (var mpx = 16; mpx < m.w; mpx += 132){
+      g.fillStyle = 'rgba(240,226,170,.8)';
+      rr(g, mpx, 1026, 74, 7, 3); g.fill();
+    }
+    // 对面人行道
+    g.fillStyle = '#d9d1be';
+    g.fillRect(0, 1090, m.w, 30);
+    g.strokeStyle = 'rgba(178,168,146,.6)'; g.lineWidth = 2;
+    for (var px3 = 0; px3 < m.w; px3 += 58){
+      g.beginPath(); g.moveTo(px3, 1090); g.lineTo(px3, 1120); g.stroke();
+    }
+
+    // ---- 街道对面：李家的门前（水泥地 + 院墙 + 院子 + 房子正面）----
+    g.fillStyle = '#cfc6b1';
+    g.fillRect(0, 1120, m.w, 132);
+    g.strokeStyle = 'rgba(176,166,145,.55)'; g.lineWidth = 2;
+    for (var nvx = 0; nvx < m.w; nvx += 96){
+      g.beginPath(); g.moveTo(nvx, 1120); g.lineTo(nvx, 1252); g.stroke();
+    }
+    g.beginPath(); g.moveTo(0, 1186); g.lineTo(m.w, 1186); g.stroke();
+    // 李家院墙
+    g.fillStyle = '#c8ab84';
+    g.fillRect(0, 1250, 616, 30);
+    g.fillRect(788, 1250, 612, 30);
+    g.fillStyle = '#b08f68';
+    g.fillRect(0, 1250, 616, 6);
+    g.fillRect(788, 1250, 612, 6);
+    g.strokeStyle = 'rgba(150,118,84,.38)'; g.lineWidth = 2;
+    for (var nwx = 0; nwx < 616; nwx += 42){ g.beginPath(); g.moveTo(nwx, 1256); g.lineTo(nwx, 1280); g.stroke(); }
+    for (var nwx2 = 788; nwx2 < 1400; nwx2 += 42){ g.beginPath(); g.moveTo(nwx2, 1256); g.lineTo(nwx2, 1280); g.stroke(); }
+    // 门柱 + 半开的院门
+    g.fillStyle = '#a9875f';
+    rr(g, 612, 1240, 32, 46, 4); g.fill();
+    rr(g, 760, 1240, 32, 46, 4); g.fill();
+    g.fillStyle = '#7d5a3a';
+    rr(g, 638, 1254, 60, 24, 3); g.fill();
+    g.fillStyle = 'rgba(240,215,170,.45)';
+    rr(g, 642, 1258, 52, 6, 2); g.fill();
+    // 院子草地
+    g.fillStyle = '#93c56c';
+    g.fillRect(0, 1280, m.w, 140);
+    for (var ni = 0; ni < 180; ni++){
+      var ngx = (ni * 173.3) % m.w, ngy = 1280 + (ni * 47.7) % 140;
+      g.fillStyle = (ni % 3 === 0) ? '#88ba62' : '#9ecd79';
+      g.fillRect(ngx, ngy, 14, 4);
+    }
+    g.fillStyle = '#c8bfa7';
+    rr(g, 612, 1258, 160, 152, 6); g.fill();
+    g.strokeStyle = 'rgba(170,160,138,.55)'; g.lineWidth = 2;
+    for (var nps = 0; nps < 4; nps++){
+      g.beginPath(); g.moveTo(614, 1286 + nps * 34); g.lineTo(770, 1286 + nps * 34); g.stroke();
+    }
+    // 李家房子外墙
+    g.fillStyle = '#f0e6d2';
+    g.fillRect(0, 1418, m.w, 142);
+    g.fillStyle = '#dfd1b6';
+    g.fillRect(0, 1418, m.w, 22);
+    g.fillStyle = 'rgba(120,90,50,.12)';
+    g.fillRect(0, 1440, m.w, 10);
+    g.strokeStyle = 'rgba(205,190,165,.7)'; g.lineWidth = 2;
+    for (var nwy = 1462; nwy < 1552; nwy += 22){ g.beginPath(); g.moveTo(0, nwy); g.lineTo(m.w, nwy); g.stroke(); }
+    // 两扇窗
+    var nwins = [[206, 1458], [952, 1458]];
+    for (var nwi = 0; nwi < nwins.length; nwi++){
+      var nwx3 = nwins[nwi][0], nwy3 = nwins[nwi][1];
+      g.fillStyle = '#8ecfe0';
+      rr(g, nwx3, nwy3, 212, 82, 6); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.32)';
+      rr(g, nwx3 + 8, nwy3 + 8, 196, 30, 4); g.fill();
+      g.strokeStyle = '#c9b391'; g.lineWidth = 5;
+      rr(g, nwx3, nwy3, 212, 82, 6); g.stroke();
+      g.beginPath(); g.moveTo(nwx3 + 106, nwy3); g.lineTo(nwx3 + 106, nwy3 + 82); g.stroke();
+      g.fillStyle = '#dcc9a8';
+      g.fillRect(nwx3 - 10, nwy3 + 82, 232, 10);
+    }
+    // 门 + 门牌 + 台阶
+    g.fillStyle = '#6f4a2b';
+    rr(g, 636, 1436, 128, 122, 6); g.fill();
+    g.fillStyle = '#8d6039';
+    rr(g, 644, 1444, 112, 106, 5); g.fill();
+    g.strokeStyle = 'rgba(70,44,22,.7)'; g.lineWidth = 3;
+    rr(g, 652, 1452, 96, 88, 3); g.stroke();
+    g.fillStyle = '#e6c680';
+    g.beginPath(); g.arc(742, 1502, 4, 0, 7); g.fill();
+    g.fillStyle = '#d5cbb4';
+    rr(g, 618, 1402, 164, 18, 4); g.fill();
+    g.fillStyle = '#f4ead3';
+    rr(g, 682, 1422, 36, 22, 4); g.fill();
+    g.strokeStyle = '#b08f68'; g.lineWidth = 2;
+    rr(g, 682, 1422, 36, 22, 4); g.stroke();
+    g.fillStyle = '#5a4126';
+    g.font = 'bold 13px "Microsoft YaHei",sans-serif';
+    g.textAlign = 'center';
+    g.fillText('李', 700, 1439);
+    g.textAlign = 'left';
+    // 两只红灯笼
+    for (var nli = 0; nli < 2; nli++){
+      var nlx = nli ? 792 : 608;
+      g.strokeStyle = '#8a5a34'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(nlx, 1424); g.lineTo(nlx, 1444); g.stroke();
+      g.fillStyle = '#c94b3b';
+      g.beginPath(); g.ellipse(nlx, 1454, 10, 9, 0, 0, 7); g.fill();
+      g.fillStyle = '#e8b24a';
+      g.fillRect(nlx - 3, 1444, 6, 3);
+      g.fillRect(nlx - 3, 1462, 6, 3);
+    }
+
+    // ---- 院墙（砖）----
+    g.fillStyle = '#caa87f';
+    g.fillRect(0, 866, 556, 34);
+    g.fillRect(800, 866, 600, 34);
+    g.fillStyle = '#b8946c';
+    g.fillRect(0, 866, 556, 7);
+    g.fillRect(800, 866, 600, 7);
+    g.strokeStyle = 'rgba(150,118,84,.4)'; g.lineWidth = 2;
+    for (var wbx = 0; wbx < 556; wbx += 44){
+      g.beginPath(); g.moveTo(wbx, 873); g.lineTo(wbx, 900); g.stroke();
+    }
+    for (var wbx2 = 800; wbx2 < 1400; wbx2 += 44){
+      g.beginPath(); g.moveTo(wbx2, 873); g.lineTo(wbx2, 900); g.stroke();
+    }
+    // 门柱
+    g.fillStyle = '#a9875f';
+    rr(g, 548, 850, 30, 50, 4); g.fill();
+    rr(g, 778, 850, 30, 50, 4); g.fill();
+    g.fillStyle = '#c4a479';
+    rr(g, 548, 850, 30, 9, 4); g.fill();
+    rr(g, 778, 850, 30, 9, 4); g.fill();
+
+    // ---- 街上走路的行人 ----
+    for (var pdi = 0; pdi < peds.length; pdi++) drawPed(g, peds[pdi], state.t);
+  }
+}
+
+function drawWalls(){
+  var m = maps[cur], g = ctx;
+  if (m.floor === 'grass') return;
+  g.fillStyle = '#5d452e';
+  for (var i = 0; i < m.walls.length; i++){
+    var w = m.walls[i];
+    g.fillStyle = '#6b5036';
+    g.fillRect(w.x, w.y, w.w, w.h);
+    g.fillStyle = 'rgba(255,240,210,.14)';
+    g.fillRect(w.x, w.y, w.w, Math.min(6, w.h));
+  }
+}
+
+// ============================================================
+// 10. 绘制：家具 / 物件
+// ============================================================
+// 奶奶的身子（站姿；倒地时整体旋转复用同一套画法）
+function grandmaBody(g, o, t, shadow){
+  var gx = o.x + o.w / 2, gy = o.y + o.h / 2;
+  var gsw = o.moving ? Math.sin(t * 7) * 4.2 : 0;
+  var gbob = o.moving ? Math.abs(Math.sin(t * 7)) * 1.8 : Math.sin(t * 1.6) * 0.8;
+  g.save();
+  g.translate(0, -gbob);
+  if (shadow !== false){
+    g.fillStyle = 'rgba(50,34,16,.18)';
+    g.beginPath(); g.ellipse(gx, o.y + o.h + 2, 25, 8, 0, 0, 7); g.fill();
+  }
+  // 腿
+  g.strokeStyle = '#6b5a70'; g.lineWidth = 8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(gx - 7, gy + 6); g.lineTo(gx - 7 + gsw, gy + 37); g.stroke();
+  g.beginPath(); g.moveTo(gx + 7, gy + 6); g.lineTo(gx + 7 - gsw, gy + 37); g.stroke();
+  // 鞋
+  g.fillStyle = '#5b4a3a';
+  g.beginPath(); g.ellipse(gx - 7 + gsw, gy + 38, 5.4, 3.4, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(gx + 7 - gsw, gy + 38, 5.4, 3.4, 0, 0, 7); g.fill();
+  // 毛衣 / 裙子
+  g.fillStyle = '#b56b8f';
+  g.beginPath();
+  g.moveTo(gx - 20, gy + 18); g.lineTo(gx - 14, gy - 6);
+  g.lineTo(gx + 14, gy - 6); g.lineTo(gx + 20, gy + 18);
+  g.closePath(); g.fill();
+  g.fillStyle = '#a35c7d';
+  rr(g, gx - 15, gy - 8, 30, 16, 8); g.fill();
+  // 袖子 + 手
+  g.strokeStyle = '#b56b8f'; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(gx - 12, gy - 4); g.lineTo(gx - 21, gy + 11); g.stroke();
+  g.beginPath(); g.moveTo(gx + 12, gy - 4); g.lineTo(gx + 21, gy + 11); g.stroke();
+  g.fillStyle = '#f4d7b6';
+  g.beginPath(); g.arc(gx - 21, gy + 13, 4.4, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 21, gy + 13, 4.4, 0, 7); g.fill();
+  // 手上织的毛线
+  g.fillStyle = '#e07f4a';
+  g.beginPath(); g.arc(gx + 26, gy + 8, 6, 0, 7); g.fill();
+  g.strokeStyle = '#cbb08a'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(gx - 16, gy + 4); g.lineTo(gx + 6, gy + 15); g.stroke();
+  g.beginPath(); g.moveTo(gx + 15, gy + 4); g.lineTo(gx - 2, gy + 15); g.stroke();
+  // 头
+  g.fillStyle = '#f4d7b6';
+  g.beginPath(); g.arc(gx, gy - 27, 18, 0, 7); g.fill();
+  // 灰白卷发
+  g.fillStyle = '#e9e5dc';
+  var curls2 = [[-15, -35], [-6, -44], [5, -45], [14, -38], [18, -28], [13, -20], [-13, -24]];
+  for (var cj = 0; cj < curls2.length; cj++){
+    g.beginPath(); g.arc(gx + curls2[cj][0], gy + curls2[cj][1], 7.8, 0, 7); g.fill();
+  }
+  // 眼镜
+  g.strokeStyle = '#6b5a45'; g.lineWidth = 1.7;
+  g.beginPath(); g.arc(gx - 6.4, gy - 27, 5.4, 0, 7); g.stroke();
+  g.beginPath(); g.arc(gx + 6.4, gy - 27, 5.4, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(gx - 1, gy - 27); g.lineTo(gx + 1, gy - 27); g.stroke();
+  g.fillStyle = '#3b2a1a';
+  g.beginPath(); g.arc(gx - 6.4, gy - 27, 1.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(gx + 6.4, gy - 27, 1.6, 0, 7); g.fill();
+  // 鼻子 + 笑
+  g.fillStyle = '#e0a98a';
+  g.beginPath(); g.ellipse(gx, gy - 21, 2.4, 1.9, 0, 0, 7); g.fill();
+  g.strokeStyle = '#a9754a'; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(gx, gy - 19, 4.2, 0.3, Math.PI - 0.3); g.stroke();
+  // 腮红
+  g.fillStyle = 'rgba(230,140,130,.35)';
+  g.beginPath(); g.ellipse(gx - 13, gy - 19, 3.6, 2.4, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(gx + 13, gy - 19, 3.6, 2.4, 0, 0, 7); g.fill();
+  g.restore();
+}
+
+// 丧尸的身子（坐标系原点在脚底；倒地时整体旋转复用）
+function zombieBody(g, o, t){
+  var ph = t * (o.knockT > 0 ? 15 : 5.6) + o.t2;
+  var sw2 = Math.sin(ph) * 4;
+  // 影子
+  g.fillStyle = 'rgba(12,10,8,.26)';
+  g.beginPath(); g.ellipse(0, 4, 16, 6, 0, 0, 7); g.fill();
+  // 腿
+  g.strokeStyle = '#39434e'; g.lineWidth = 8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-5, -22); g.lineTo(-5 + sw2, 2); g.stroke();
+  g.beginPath(); g.moveTo(5, -22); g.lineTo(5 - sw2, 2); g.stroke();
+  // 躯干
+  g.fillStyle = '#59684f';
+  rr(g, -14, -44, 28, 26, 8); g.fill();
+  g.fillStyle = 'rgba(126,146,104,.55)';
+  rr(g, -14, -44, 28, 8, 6); g.fill();
+  g.fillStyle = '#3a2e24';
+  g.beginPath(); g.arc(6, -32, 3.2, 0, 7); g.fill();
+  g.beginPath(); g.arc(-5, -26, 2.2, 0, 7); g.fill();
+  // 前伸的手臂
+  g.strokeStyle = '#8fa87c'; g.lineWidth = 7;
+  var armSw = Math.sin(ph + 1) * 3;
+  g.beginPath(); g.moveTo(-10, -40); g.lineTo(-20, -33 + armSw); g.stroke();
+  g.beginPath(); g.moveTo(10, -40); g.lineTo(20, -33 - armSw); g.stroke();
+  g.fillStyle = '#9db37f';
+  g.beginPath(); g.arc(-21, -33 + armSw, 3.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(21, -33 - armSw, 3.6, 0, 7); g.fill();
+  // 头
+  g.fillStyle = '#9db37f';
+  g.beginPath(); g.arc(0, -57, 13, 0, 7); g.fill();
+  g.fillStyle = '#3f4a35';
+  g.beginPath(); g.arc(0, -60, 13, Math.PI, 0); g.fill();
+  // 黑眼圈
+  g.fillStyle = 'rgba(36,36,28,.55)';
+  g.beginPath(); g.ellipse(-4.6, -56, 4.2, 4.6, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(4.6, -56, 3.4, 4.2, 0, 0, 7); g.fill();
+  // 眼白 + 红瞳
+  g.fillStyle = '#f2f4ea';
+  g.beginPath(); g.arc(-4.6, -56, 2.6, 0, 7); g.fill();
+  g.beginPath(); g.arc(4.6, -57, 2.2, 0, 7); g.fill();
+  g.fillStyle = '#c0392b';
+  g.beginPath(); g.arc(-4.6, -55.6, 1.4, 0, 7); g.fill();
+  g.beginPath(); g.arc(4.6, -56.6, 1.2, 0, 7); g.fill();
+  // 张嘴
+  g.fillStyle = '#40232a';
+  rr(g, -4.6, -49, 9.2, 3.4 + Math.abs(Math.sin(ph * 0.8)) * 2.4, 2); g.fill();
+}
+
+// 土匪的身子（原点在脚底；倒地时整体旋转复用）
+function banditBody(g, o, t){
+  var ph = t * 4.6 + o.t2, sw = Math.sin(ph) * 3.4;
+  g.fillStyle = 'rgba(12,10,8,.26)';
+  g.beginPath(); g.ellipse(0, 4, 16, 6, 0, 0, 7); g.fill();
+  // 腿
+  g.strokeStyle = '#4a3b2e'; g.lineWidth = 8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-5, -22); g.lineTo(-5 + sw, 2); g.stroke();
+  g.beginPath(); g.moveTo(5, -22); g.lineTo(5 - sw, 2); g.stroke();
+  g.fillStyle = '#2f2720';
+  g.beginPath(); g.ellipse(-5 + sw, 3, 5.4, 3.2, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(5 - sw, 3, 5.4, 3.2, 0, 0, 7); g.fill();
+  // 粗布上衣
+  g.fillStyle = '#7c6a4e';
+  rr(g, -15, -46, 30, 26, 7); g.fill();
+  g.fillStyle = 'rgba(120,96,60,.45)';
+  rr(g, -15, -46, 30, 7, 6); g.fill();
+  // 皮腰带 + 搭襟
+  g.fillStyle = '#3a2c1c';
+  g.fillRect(-15, -27, 30, 5);
+  g.strokeStyle = '#5b4b34'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, -45); g.lineTo(0, -28); g.stroke();
+  // 手臂
+  g.strokeStyle = '#8a7659'; g.lineWidth = 7;
+  g.beginPath(); g.moveTo(10, -40); g.lineTo(22, -46 + Math.sin(ph) * 2); g.stroke();
+  g.beginPath(); g.moveTo(-10, -40); g.lineTo(-20, -32 - Math.sin(ph) * 2); g.stroke();
+  // 手里的木棍
+  g.strokeStyle = '#a07a45'; g.lineWidth = 4.5;
+  g.beginPath(); g.moveTo(19, -49); g.lineTo(31, -66); g.stroke();
+  g.fillStyle = '#8a7659';
+  g.beginPath(); g.arc(22, -46 + Math.sin(ph) * 2, 3.8, 0, 7); g.fill();
+  g.beginPath(); g.arc(-21, -32 - Math.sin(ph) * 2, 3.4, 0, 7); g.fill();
+  // 头
+  g.fillStyle = '#e8bd95';
+  g.beginPath(); g.arc(0, -58, 12.5, 0, 7); g.fill();
+  // 黑头巾
+  g.fillStyle = '#2c2620';
+  g.beginPath(); g.arc(0, -59, 12.8, Math.PI, 0); g.fill();
+  g.beginPath(); g.moveTo(-13, -58); g.lineTo(13, -58); g.lineTo(0, -70); g.closePath(); g.fill();
+  g.fillStyle = '#3d342a';
+  g.beginPath(); g.arc(-11, -58, 4, 0, 7); g.fill();
+  // 凶眼 + 粗眉
+  g.fillStyle = '#2a2018';
+  g.beginPath(); g.arc(-4.4, -56, 2.1, 0, 7); g.fill();
+  g.beginPath(); g.arc(4.4, -56, 2.1, 0, 7); g.fill();
+  g.strokeStyle = '#2a2018'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-9, -61); g.lineTo(-2.4, -58.6); g.stroke();
+  g.beginPath(); g.moveTo(9, -61); g.lineTo(2.4, -58.6); g.stroke();
+  // 胡子/嘴
+  g.fillStyle = '#3b2b1c';
+  rr(g, -4.2, -50, 8.4, 3, 1.5); g.fill();
+}
+
+function drawObject(g, o, t){
+  switch (o.kind){
+    case 'sofa': {
+      var x = o.x, y = o.y, w = o.w, h = o.h;
+      g.fillStyle = 'rgba(60,40,20,.16)';
+      rr(g, x + 3, y + h - 6, w, 12, 6); g.fill();
+      g.fillStyle = '#8fb3a1';
+      rr(g, x, y, w, h, 14); g.fill();
+      g.fillStyle = '#7ea692';
+      rr(g, x + 6, y + 6, w - 12, 26, 10); g.fill();
+      for (var i = 0; i < 3; i++){
+        g.fillStyle = '#a7c8b7';
+        rr(g, x + 14 + i * 74, y + 38, 66, h - 52, 10); g.fill();
+      }
+      g.strokeStyle = 'rgba(70,100,88,.35)'; g.lineWidth = 2;
+      rr(g, x, y, w, h, 14); g.stroke();
+      break;
+    }
+    case 'table': {
+      var x2 = o.x, y2 = o.y;
+      g.fillStyle = 'rgba(60,40,20,.16)';
+      rr(g, x2 + 4, y2 + o.h - 4, o.w, 10, 5); g.fill();
+      g.fillStyle = '#b98450';
+      rr(g, x2, y2, o.w, o.h, 12); g.fill();
+      g.fillStyle = '#c99660';
+      rr(g, x2 + 8, y2 + 8, o.w - 16, o.h - 16, 8); g.fill();
+      // 遥控器
+      g.fillStyle = '#3d3f44';
+      rr(g, x2 + 26, y2 + 30, 16, 34, 5); g.fill();
+      g.fillStyle = '#8b8f96';
+      g.beginPath(); g.arc(x2 + 34, y2 + 40, 3.2, 0, 7); g.fill();
+      // 水杯
+      g.fillStyle = 'rgba(180,150,110,.5)';
+      g.beginPath(); g.arc(x2 + 104, y2 + 48, 13, 0, 7); g.fill();
+      g.fillStyle = 'rgba(170,215,230,.85)';
+      g.beginPath(); g.arc(x2 + 104, y2 + 46, 9, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(x2 + 104, y2 + 46, 9, 0, 7); g.stroke();
+      break;
+    }
+    case 'tvset': {
+      var x3 = o.x, y3 = o.y;
+      g.fillStyle = 'rgba(50,34,16,.2)';
+      rr(g, x3 + 4, y3 + o.h - 6, o.w, 12, 6); g.fill();
+      // 柜子
+      g.fillStyle = '#6b4630';
+      rr(g, x3, y3 + 26, o.w, o.h - 26, 8); g.fill();
+      g.fillStyle = '#7d5238';
+      rr(g, x3 + 8, y3 + 33, o.w / 2 - 14, o.h - 42, 5); g.fill();
+      rr(g, x3 + o.w / 2 + 6, y3 + 33, o.w / 2 - 14, o.h - 42, 5); g.fill();
+      g.fillStyle = '#e0bf7c';
+      g.beginPath(); g.arc(x3 + o.w / 2 - 16, y3 + o.h / 2, 2.6, 0, 7); g.fill();
+      g.beginPath(); g.arc(x3 + o.w / 2 + 16, y3 + o.h / 2, 2.6, 0, 7); g.fill();
+      // 电视
+      g.fillStyle = '#2b2e33';
+      rr(g, x3 + 18, y3 - 46, o.w - 36, 74, 8); g.fill();
+      g.fillStyle = state.tvOn ? '#1b3a4a' : '#15181c';
+      rr(g, x3 + 26, y3 - 40, o.w - 52, 60, 5); g.fill();
+      if (state.tvOn){
+        // 屏幕里的小鱼
+        g.save();
+        rr(g, x3 + 26, y3 - 40, o.w - 52, 60, 5);
+        g.clip();
+        var grad = g.createLinearGradient(0, y3 - 40, 0, y3 + 20);
+        grad.addColorStop(0, '#1d5c74'); grad.addColorStop(1, '#14404f');
+        g.fillStyle = grad; g.fillRect(x3 + 26, y3 - 40, o.w - 52, 60);
+        for (var f = 0; f < 4; f++){
+          var fx = x3 + 30 + ((t * (22 + f * 9) + f * 60) % (o.w - 52));
+          var fy = y3 - 24 + f * 13 + Math.sin(t * 2 + f) * 4;
+          g.fillStyle = ['#ffd166', '#ff8a5b', '#9be0c8', '#ffd166'][f];
+          g.beginPath(); g.ellipse(fx, fy, 9, 5, 0, 0, 7); g.fill();
+          g.beginPath(); g.moveTo(fx - 9, fy); g.lineTo(fx - 15, fy - 5); g.lineTo(fx - 15, fy + 5); g.closePath(); g.fill();
+          g.fillStyle = '#1b2b33';
+          g.beginPath(); g.arc(fx + 5, fy - 1, 1.3, 0, 7); g.fill();
+        }
+        // 扫描线
+        g.fillStyle = 'rgba(255,255,255,.05)';
+        for (var sl = 0; sl < 60; sl += 4) g.fillRect(x3 + 26, y3 - 40 + sl, o.w - 52, 1.4);
+        g.restore();
+      }
+      g.strokeStyle = '#1b1d21'; g.lineWidth = 3;
+      rr(g, x3 + 18, y3 - 46, o.w - 36, 74, 8); g.stroke();
+      break;
+    }
+    case 'fish': {
+      var x4 = o.x, y4 = o.y;
+      g.fillStyle = 'rgba(50,34,16,.2)';
+      rr(g, x4 + 4, y4 + o.h - 4, o.w, 10, 5); g.fill();
+      g.fillStyle = 'rgba(140,210,225,.55)';
+      rr(g, x4, y4, o.w, o.h, 10); g.fill();
+      g.fillStyle = 'rgba(90,170,190,.35)';
+      rr(g, x4 + 6, y4 + o.h * 0.55, o.w - 12, o.h * 0.42, 8); g.fill();
+      // 水草
+      g.strokeStyle = '#4f9e6b'; g.lineWidth = 3;
+      for (var w2 = 0; w2 < 3; w2++){
+        g.beginPath();
+        g.moveTo(x4 + 20 + w2 * 22, y4 + o.h - 8);
+        g.quadraticCurveTo(x4 + 26 + w2 * 22, y4 + o.h / 2, x4 + 16 + w2 * 22, y4 + 14);
+        g.stroke();
+      }
+      // 鱼
+      var fxp = x4 + 40 + Math.sin(t * 1.1) * 26;
+      g.fillStyle = '#ef8a3c';
+      g.beginPath(); g.ellipse(fxp, y4 + 30, 12, 7, 0, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(fxp - 12, y4 + 30); g.lineTo(fxp - 21, y4 + 23); g.lineTo(fxp - 21, y4 + 37); g.closePath(); g.fill();
+      g.fillStyle = '#3b2b1d'; g.beginPath(); g.arc(fxp + 6, y4 + 28, 1.6, 0, 7); g.fill();
+      // 气泡
+      for (var b2 = 0; b2 < 3; b2++){
+        var by = y4 + o.h - ((t * 22 + b2 * 30) % o.h);
+        g.fillStyle = 'rgba(255,255,255,.6)';
+        g.beginPath(); g.arc(x4 + 96 + b2 * 8, by, 2.4, 0, 7); g.fill();
+      }
+      g.strokeStyle = 'rgba(120,180,200,.9)'; g.lineWidth = 2;
+      rr(g, x4, y4, o.w, o.h, 10); g.stroke();
+      break;
+    }
+    case 'cattree': {
+      var x5 = o.x, y5 = o.y, w5 = o.w, h5 = o.h;
+      g.fillStyle = 'rgba(50,34,16,.18)';
+      g.beginPath(); g.ellipse(x5 + w5 / 2 + 4, y5 + h5 - 2, w5 * 0.5, 10, 0, 0, 7); g.fill();
+      // 底座
+      g.fillStyle = '#c9a878';
+      g.beginPath(); g.ellipse(x5 + w5 / 2, y5 + h5 - 12, w5 * 0.48, 18, 0, 0, 7); g.fill();
+      // 柱子
+      g.fillStyle = '#b9925f';
+      rr(g, x5 + w5 / 2 - 9, y5 + 22, 18, h5 - 30, 9); g.fill();
+      g.strokeStyle = '#a37f4f'; g.lineWidth = 1.5;
+      for (var yy = y5 + 30; yy < y5 + h5 - 14; yy += 9){
+        g.beginPath(); g.moveTo(x5 + w5 / 2 - 9, yy); g.lineTo(x5 + w5 / 2 + 9, yy + 4); g.stroke();
+      }
+      // 二层平台
+      g.fillStyle = '#dcbc8c';
+      g.beginPath(); g.ellipse(x5 + w5 / 2 - 26, y5 + 30, 30, 13, 0, 0, 7); g.fill();
+      // 顶层
+      g.fillStyle = '#e6c99b';
+      g.beginPath(); g.ellipse(x5 + w5 / 2, y5 + 18, w5 * 0.44, 16, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(150,120,80,.5)'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(x5 + w5 / 2, y5 + 18, w5 * 0.44, 16, 0, 0, 7); g.stroke();
+      break;
+    }
+    case 'box': {
+      var x6 = o.x, y6 = o.y, s6 = Math.min(o.w, o.h);
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, x6 + 4, y6 + o.h - 6, o.w, 10, 4); g.fill();
+      g.fillStyle = '#c99a5f';
+      rr(g, x6, y6, o.w, o.h, 4); g.fill();
+      g.fillStyle = '#b98a4f';
+      rr(g, x6 + 4, y6 + 4, o.w - 8, o.h - 8, 3); g.fill();
+      g.strokeStyle = '#a87944'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x6 + o.w / 2, y6 + 6); g.lineTo(x6 + o.w / 2, y6 + o.h - 6); g.stroke();
+      // 打开的四个翻盖
+      g.fillStyle = '#d9ab6c';
+      g.beginPath(); g.moveTo(x6, y6); g.lineTo(x6 + o.w * 0.34, y6 - 16); g.lineTo(x6 + o.w * 0.5, y6 + 4); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x6 + o.w, y6); g.lineTo(x6 + o.w * 0.66, y6 - 16); g.lineTo(x6 + o.w * 0.5, y6 + 4); g.closePath(); g.fill();
+      break;
+    }
+    case 'yarn': {
+      var cx7 = o.x + o.w / 2, cy7 = o.y + o.h / 2;
+      g.strokeStyle = '#e07f4a'; g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(cx7, cy7 + 12);
+      g.bezierCurveTo(cx7 + 26, cy7 + 26, cx7 - 20, cy7 + 40, cx7 + 16, cy7 + 54);
+      g.stroke();
+      g.fillStyle = '#ec7f45';
+      g.beginPath(); g.arc(cx7, cy7, o.w / 2, 0, 7); g.fill();
+      g.strokeStyle = '#c9642f'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx7, cy7, o.w / 2 - 3, 0.4, 3.2); g.stroke();
+      g.beginPath(); g.arc(cx7 - 3, cy7 + 2, o.w / 2 - 7, 2.0, 4.6); g.stroke();
+      break;
+    }
+    case 'rug': {
+      g.fillStyle = 'rgba(214,170,120,.55)';
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(170,120,72,.5)'; g.lineWidth = 4;
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2 - 10, o.h / 2 - 9, 0, 0, 7); g.stroke();
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2 - 26, o.h / 2 - 22, 0, 0, 7); g.stroke();
+      break;
+    }
+    case 'window': {
+      g.fillStyle = '#8ecfe0';
+      rr(g, o.x, o.y - 4, o.w, o.h + 12, 5); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      rr(g, o.x + 5, o.y, o.w - 10, (o.h + 6) / 2, 3); g.fill();
+      g.strokeStyle = '#6b5036'; g.lineWidth = 3;
+      rr(g, o.x, o.y - 4, o.w, o.h + 12, 5); g.stroke();
+      g.beginPath(); g.moveTo(o.x + o.w / 2, o.y - 4); g.lineTo(o.x + o.w / 2, o.y + o.h + 8); g.stroke();
+      break;
+    }
+    case 'door': {
+      if (state.doorBroken){
+        // 一楼这扇门也已经被撞开了
+        g.fillStyle = '#1c1309';
+        rr(g, o.x, o.y, o.w, o.h, 4); g.fill();
+        g.save();
+        g.translate(o.x + 3, o.y + 6);
+        g.rotate(0.12);
+        g.fillStyle = '#8d6039';
+        rr(g, 0, 0, Math.max(10, o.w * 0.34), o.h - 14, 3); g.fill();
+        g.strokeStyle = '#6d4726'; g.lineWidth = 2;
+        rr(g, 2, 2, Math.max(10, o.w * 0.34) - 4, o.h - 18, 2); g.stroke();
+        g.restore();
+      } else {
+        var dsk = state.doorShake > 0 ? Math.sin(state.t * 52) * 2.4 : 0;
+        g.save(); g.translate(dsk, 0);
+        g.fillStyle = '#8d6039';
+        rr(g, o.x, o.y, o.w, o.h, 4); g.fill();
+        g.strokeStyle = '#6d4726'; g.lineWidth = 3;
+        rr(g, o.x + 4, o.y + 4, o.w - 8, o.h - 8, 3); g.stroke();
+        g.fillStyle = '#e6c680';
+        g.beginPath(); g.arc(o.x + o.w - 8, o.y + o.h * 0.55, 4, 0, 7); g.fill();
+        drawCracks(g, o.x + 3, o.y + 4, o.w - 6, o.h - 8, state.doorCrack);
+        g.restore();
+      }
+      break;
+    }
+    case 'mat': {
+      g.fillStyle = 'rgba(150,110,70,.45)';
+      rr(g, o.x, o.y, o.w, o.h, 8); g.fill();
+      g.fillStyle = 'rgba(240,225,200,.6)';
+      g.font = '13px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText('欢 迎 回 家', o.x + o.w / 2, o.y + o.h / 2 + 5);
+      g.textAlign = 'left';
+      break;
+    }
+    case 'shoe': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 10, 4); g.fill();
+      g.fillStyle = '#a5764a';
+      rr(g, o.x, o.y, o.w, o.h, 6); g.fill();
+      g.fillStyle = '#8a5c33';
+      g.fillRect(o.x + 6, o.y + 8, o.w - 12, 3);
+      g.fillRect(o.x + 6, o.y + o.h - 14, o.w - 12, 3);
+      // 几双布鞋
+      for (var s = 0; s < 3; s++){
+        g.fillStyle = ['#5d6b7a', '#7a5d5d', '#5d7a63'][s];
+        rr(g, o.x + 12 + s * 34, o.y + 24, 24, 34, 8); g.fill();
+      }
+      break;
+    }
+    case 'stairsUp':
+    case 'stairsDown': {
+      var sx = o.x, sy = o.y, sw = o.w, sh = o.h;
+      var up = o.kind === 'stairsUp';
+      g.fillStyle = '#c1996a';
+      rr(g, sx, sy, sw, sh, 6); g.fill();
+      for (var st = 0; st < 7; st++){
+        g.fillStyle = st % 2 ? '#b3895c' : '#c8a175';
+        var hh = sh / 7;
+        g.fillRect(sx + 4, sy + st * hh, sw - 8, hh - 2);
+      }
+      g.fillStyle = 'rgba(70,48,26,.75)';
+      g.font = 'bold 26px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText(up ? '↑' : '↓', sx + sw / 2, sy + sh / 2 + 10);
+      g.font = '12px "Microsoft YaHei",sans-serif';
+      g.fillStyle = 'rgba(255,250,240,.85)';
+      g.fillText(up ? '上楼' : '下楼', sx + sw / 2, sy + sh / 2 + 30);
+      g.textAlign = 'left';
+      break;
+    }
+    case 'rockingchair': {
+      var rr3 = o.x + o.w / 2;
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      g.beginPath(); g.ellipse(rr3, o.y + o.h + 2, 58, 12, 0, 0, 7); g.fill();
+      g.fillStyle = '#8f6238';
+      rr(g, o.x, o.y + 8, o.w, o.h - 8, 18); g.fill();
+      g.fillStyle = '#a5764a';
+      rr(g, o.x + 10, o.y + 18, o.w - 20, o.h - 26, 14); g.fill();
+      g.fillStyle = '#c98a9f';
+      rr(g, o.x + 20, o.y + 28, o.w - 40, 20, 10); g.fill();
+      g.strokeStyle = '#7d5530'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(o.x + 6, o.y + 20); g.lineTo(o.x + o.w - 6, o.y + 20); g.stroke();
+      // 搭在椅背上的毛线
+      g.fillStyle = '#e07f4a';
+      g.beginPath(); g.arc(o.x + o.w - 22, o.y + 34, 9, 0, 7); g.fill();
+      break;
+    }
+    case 'grandma': {
+      var gx = o.x + o.w / 2;
+      if (state.grandmaDown){
+        // 被撞倒：横躺在客厅地板上，头朝右
+        var piv = o.y + o.h - 6;                  // 地板线
+        var bx0 = gx - 74, by0 = piv - 28;        // 身子左端
+        g.fillStyle = 'rgba(50,34,16,.18)';
+        g.beginPath(); g.ellipse(gx - 8, piv + 4, 62, 9, 0, 0, 7); g.fill();
+        // 腿（伸向左边）
+        g.strokeStyle = '#6b5a70'; g.lineWidth = 8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(bx0 + 10, by0 + 8); g.lineTo(bx0 - 28, by0 + 6); g.stroke();
+        g.beginPath(); g.moveTo(bx0 + 10, by0 + 21); g.lineTo(bx0 - 24, by0 + 27); g.stroke();
+        // 鞋
+        g.fillStyle = '#5b4a3a';
+        g.beginPath(); g.ellipse(bx0 - 31, by0 + 5, 6, 4.4, -0.12, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(bx0 - 27, by0 + 28, 6, 4.4, 0.22, 0, 7); g.fill();
+        // 毛衣 / 裙子
+        g.fillStyle = '#b56b8f';
+        rr(g, bx0, by0, 76, 30, 13); g.fill();
+        g.fillStyle = '#a35c7d';
+        rr(g, bx0 + 5, by0 + 9, 22, 13, 6); g.fill();
+        // 搭在身上的手臂
+        g.strokeStyle = '#b56b8f'; g.lineWidth = 9;
+        g.beginPath(); g.moveTo(bx0 + 26, by0 + 4); g.lineTo(bx0 + 48, by0 + 24); g.stroke();
+        g.fillStyle = '#f4d7b6';
+        g.beginPath(); g.arc(bx0 + 50, by0 + 25, 4.6, 0, 7); g.fill();
+        // 头
+        var hx = gx + 12, hy = piv - 20;
+        g.fillStyle = '#f4d7b6';
+        g.beginPath(); g.arc(hx, hy, 18, 0, 7); g.fill();
+        // 灰白卷发
+        g.fillStyle = '#e9e5dc';
+        var curls3 = [[-6, -17], [7, -16], [15, -7], [16, 5], [8, 13], [-6, 14], [-16, 3], [-17, -8]];
+        for (var ck = 0; ck < curls3.length; ck++){
+          g.beginPath(); g.arc(hx + curls3[ck][0], hy + curls3[ck][1], 7, 0, 7); g.fill();
+        }
+        // 歪掉的眼镜 + 眼睛
+        g.strokeStyle = '#6b5a45'; g.lineWidth = 1.7;
+        g.beginPath(); g.arc(hx - 4.6, hy - 1, 5.2, -0.5, 2.2); g.stroke();
+        g.beginPath(); g.arc(hx + 5.4, hy - 1, 5.2, 0.9, 3.7); g.stroke();
+        g.fillStyle = '#3b2a1a';
+        g.beginPath(); g.arc(hx - 5, hy, 1.6, 0, 7); g.fill();
+        g.beginPath(); g.arc(hx + 5, hy, 1.6, 0, 7); g.fill();
+        // 被撞得张着嘴
+        g.fillStyle = '#8c5a52';
+        g.beginPath(); g.ellipse(hx + 1, hy + 9, 3.4, 2.4, 0, 0, 7); g.fill();
+        // 滚到一边的毛线球 + 毛衣针
+        g.fillStyle = '#e07f4a';
+        g.beginPath(); g.arc(bx0 - 10, piv + 10, 7, 0, 7); g.fill();
+        g.strokeStyle = '#cbb08a'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(hx + 30, piv + 6); g.lineTo(hx + 46, piv - 4); g.stroke();
+        // 头顶转的晕圈
+        for (var dz = 0; dz < 3; dz++){
+          var an = t * 4.2 + dz * 2.1;
+          g.fillStyle = 'rgba(250,214,120,.9)';
+          g.beginPath(); g.arc(hx + Math.cos(an) * 13, hy - 26 + Math.sin(an) * 5, 2.6, 0, 7); g.fill();
+        }
+        g.fillStyle = 'rgba(120,90,60,.85)';
+        g.font = '12px "Microsoft YaHei",sans-serif';
+        g.textAlign = 'center';
+        g.fillText('奶奶倒下了', gx - 10, hy - 46);
+        g.textAlign = 'left';
+      } else {
+        grandmaBody(g, o, t, true);
+      }
+      break;
+    }
+    case 'zombie': {
+      if (o.gone) break;
+      if (o.down){
+        // 被打倒：横躺在地，慢慢淡出
+        var fade = Math.max(0, 1 - Math.max(0, (o.downT || 0) - 1.3) / 0.9);
+        g.save();
+        g.globalAlpha = fade;
+        g.translate(o.x, o.y + 30);
+        g.rotate(Math.PI / 2 * 0.94);
+        g.scale(o.face || 1, 1);
+        zombieBody(g, o, t);
+        g.restore();
+        g.fillStyle = 'rgba(92,22,18,' + (0.38 * fade) + ')';
+        g.beginPath(); g.ellipse(o.x + 4, o.y + 38, 26, 8, 0, 0, 7); g.fill();
+        break;
+      }
+      g.save();
+      g.translate(o.x, o.y + 26 - Math.abs(Math.sin(t * (o.knockT > 0 ? 15 : 5.6) + o.t2)) * 2.4);
+      g.rotate(Math.sin((t * (o.knockT > 0 ? 15 : 5.6) + o.t2) * 0.42) * 0.07);
+      g.scale(o.face || 1, 1);
+      zombieBody(g, o, t);
+      // 被爪子打到：一下闪白
+      if (o.hurt > 0){
+        g.globalAlpha = Math.min(1, o.hurt * 1.6) * 0.7;
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(0, -57, 13, 0, 7); g.fill();
+        rr(g, -14, -44, 28, 26, 8); g.fill();
+        g.globalAlpha = 1;
+      }
+      g.restore();
+      // 血条：三格
+      if (o.hp != null && o.hp < o.hpMax){
+        var bhp = Math.max(0, o.hp), bBw = 30, bBx = o.x - bBw / 2, bBy = o.y - 58;
+        g.fillStyle = 'rgba(10,8,6,.6)';
+        rr(g, bBx - 3, bBy - 2, bBw + 6, 9, 3); g.fill();
+        for (var bpi = 0; bpi < o.hpMax; bpi++){
+          var bpx = bBx + bpi * (bBw / o.hpMax);
+          var bsegs = bBw / o.hpMax - 2;
+          g.fillStyle = '#3a4536';
+          rr(g, bpx, bBy, bsegs, 5, 2); g.fill();
+          if (bpi < bhp){
+            g.fillStyle = bhp > 2 ? '#79c45a' : (bhp > 1 ? '#e0b23a' : '#c0392b');
+            rr(g, bpx, bBy, bsegs, 5, 2); g.fill();
+          }
+        }
+      }
+      break;
+    }
+    case 'bandit': {
+      if (o.gone) break;
+      if (o.down){
+        var bfade = Math.max(0, 1 - Math.max(0, (o.downT || 0) - 1.3) / 0.9);
+        g.save();
+        g.globalAlpha = bfade;
+        g.translate(o.x, o.y + 30);
+        g.rotate(-Math.PI / 2 * 0.94);
+        g.scale(o.face || 1, 1);
+        banditBody(g, o, t);
+        g.restore();
+        // 掉在一边的木棍
+        g.strokeStyle = 'rgba(160,122,69,' + bfade + ')'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(o.x - 26, o.y + 34); g.lineTo(o.x - 44, o.y + 24); g.stroke();
+        break;
+      }
+      g.save();
+      g.translate(o.x, o.y + 26 - Math.abs(Math.sin(t * 4.6 + o.t2)) * 1.8);
+      g.scale(o.face || 1, 1);
+      banditBody(g, o, t);
+      if (o.hurt > 0){
+        g.globalAlpha = Math.min(1, o.hurt * 1.6) * 0.7;
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(0, -58, 13, 0, 7); g.fill();
+        rr(g, -15, -46, 30, 26, 7); g.fill();
+        g.globalAlpha = 1;
+      }
+      g.restore();
+      if (o.hp != null && o.hp < o.hpMax){
+        var hBw = 26, hBx = o.x - hBw / 2, hBy = o.y - 60;
+        g.fillStyle = 'rgba(10,8,6,.6)';
+        rr(g, hBx - 3, hBy - 2, hBw + 6, 9, 3); g.fill();
+        for (var hpi = 0; hpi < o.hpMax; hpi++){
+          var hpx = hBx + hpi * (hBw / o.hpMax), hseg = hBw / o.hpMax - 2;
+          g.fillStyle = '#3a3226';
+          rr(g, hpx, hBy, hseg, 5, 2); g.fill();
+          if (hpi < o.hp){
+            g.fillStyle = '#e07f4a';
+            rr(g, hpx, hBy, hseg, 5, 2); g.fill();
+          }
+        }
+      }
+      break;
+    }
+    case 'fridge': {
+      var fx6 = o.x, fy6 = o.y;
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, fx6 + 4, fy6 + o.h - 6, o.w, 10, 4); g.fill();
+      g.fillStyle = '#eef2f3';
+      rr(g, fx6, fy6, o.w, o.h, 10); g.fill();
+      g.strokeStyle = '#c9d2d6'; g.lineWidth = 2;
+      rr(g, fx6, fy6, o.w, o.h, 10); g.stroke();
+      g.beginPath(); g.moveTo(fx6 + 4, fy6 + o.h * 0.36); g.lineTo(fx6 + o.w - 4, fy6 + o.h * 0.36); g.stroke();
+      g.fillStyle = '#aab6bb';
+      rr(g, fx6 + o.w - 16, fy6 + 16, 6, 26, 3); g.fill();
+      rr(g, fx6 + o.w - 16, fy6 + o.h * 0.44, 6, 34, 3); g.fill();
+      // 冰箱贴
+      g.fillStyle = '#f0a04b'; g.beginPath(); g.arc(fx6 + 22, fy6 + 26, 6, 0, 7); g.fill();
+      g.fillStyle = '#78b9a5'; g.beginPath(); g.arc(fx6 + 38, fy6 + 40, 5, 0, 7); g.fill();
+      if (state.fridgeOpen > 0){
+        g.fillStyle = 'rgba(255,255,255,.9)';
+        rr(g, fx6 - 4, fy6 + o.h * 0.36, o.w + 8, o.h * 0.62, 8); g.fill();
+        g.strokeStyle = '#d4dde1'; g.lineWidth = 2;
+        rr(g, fx6 - 4, fy6 + o.h * 0.36, o.w + 8, o.h * 0.62, 8); g.stroke();
+        g.fillStyle = '#ffb27a';
+        g.beginPath(); g.ellipse(fx6 + o.w / 2, fy6 + o.h * 0.66, 17, 8, -0.3, 0, 7); g.fill();
+        g.font = '13px "Microsoft YaHei",sans-serif';
+        g.fillStyle = '#8a6a4a';
+        g.fillText('有鱼', fx6 + 12, fy6 + o.h * 0.88);
+      }
+      break;
+    }
+    case 'stove': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 10, 4); g.fill();
+      g.fillStyle = '#d7d3cb';
+      rr(g, o.x, o.y, o.w, o.h, 6); g.fill();
+      g.fillStyle = '#3c3f45';
+      g.beginPath(); g.arc(o.x + 46, o.y + o.h / 2, 20, 0, 7); g.fill();
+      g.beginPath(); g.arc(o.x + 104, o.y + o.h / 2, 20, 0, 7); g.fill();
+      g.fillStyle = '#5b5f66';
+      g.beginPath(); g.arc(o.x + 46, o.y + o.h / 2, 13, 0, 7); g.fill();
+      g.fillStyle = '#9aa0a8';
+      g.beginPath(); g.arc(o.x + 104, o.y + o.h / 2, 13, 0, 7); g.fill();
+      break;
+    }
+    case 'dtable': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 12, 6); g.fill();
+      g.fillStyle = '#b07c4b';
+      rr(g, o.x, o.y, o.w, o.h, 14); g.fill();
+      g.fillStyle = '#c08a56';
+      rr(g, o.x + 10, o.y + 10, o.w - 20, o.h - 20, 10); g.fill();
+      // 果盘
+      g.fillStyle = '#e8dcc4';
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h / 2, 34, 26, 0, 0, 7); g.fill();
+      g.fillStyle = '#e0663f'; g.beginPath(); g.arc(o.x + o.w / 2 - 10, o.y + o.h / 2 - 4, 8, 0, 7); g.fill();
+      g.fillStyle = '#e8a93f'; g.beginPath(); g.arc(o.x + o.w / 2 + 10, o.y + o.h / 2 + 4, 8, 0, 7); g.fill();
+      // 椅子
+      g.fillStyle = '#8f6238';
+      rr(g, o.x - 34, o.y + 34, 30, 56, 6); g.fill();
+      rr(g, o.x + o.w + 4, o.y + 34, 30, 56, 6); g.fill();
+      break;
+    }
+    case 'bowl': {
+      g.fillStyle = 'rgba(50,34,16,.14)';
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h - 2, o.w / 2, 8, 0, 0, 7); g.fill();
+      // 水碗
+      g.fillStyle = '#e7e3d8';
+      g.beginPath(); g.ellipse(o.x + 22, o.y + 16, 22, 14, 0, 0, 7); g.fill();
+      g.fillStyle = '#f3f7fa';
+      g.beginPath(); g.ellipse(o.x + 22, o.y + 16, 16, 9, 0, 0, 7); g.fill();
+      // 粮碗
+      g.fillStyle = '#8fb3a1';
+      g.beginPath(); g.ellipse(o.x + 58, o.y + 18, 20, 13, 0, 0, 7); g.fill();
+      g.fillStyle = '#b8863f';
+      g.beginPath(); g.ellipse(o.x + 58, o.y + 17, 14, 8, 0, 0, 7); g.fill();
+      break;
+    }
+    case 'bed': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 14, 7); g.fill();
+      g.fillStyle = '#9c6a3d';
+      rr(g, o.x, o.y, o.w, o.h, 12); g.fill();
+      g.fillStyle = '#b07c4b';
+      rr(g, o.x + 5, o.y + 5, o.w - 10, o.h - 10, 9); g.fill();
+      // 被子
+      var bx = o.x + 8, by = o.y + 58, bw = o.w - 16, bh = o.h - 66;
+      g.fillStyle = '#e9b878';
+      rr(g, bx, by, bw, bh, 10); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2.2;
+      for (var qx = bx + 24; qx < bx + bw - 6; qx += 34){
+        g.beginPath(); g.moveTo(qx, by + 8); g.lineTo(qx, by + bh - 8); g.stroke();
+      }
+      for (var qy = by + 22; qy < by + bh - 4; qy += 30){
+        g.beginPath(); g.moveTo(bx + 8, qy); g.lineTo(bx + bw - 8, qy); g.stroke();
+      }
+      // 褶皱
+      g.strokeStyle = 'rgba(175,125,65,.16)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(bx + 40, by + 20); g.quadraticCurveTo(bx + 90, by + 46, bx + 62, by + bh - 12); g.stroke();
+      g.beginPath(); g.moveTo(bx + bw - 50, by + 16); g.quadraticCurveTo(bx + bw - 100, by + 50, bx + bw - 80, by + bh - 14); g.stroke();
+      // 翻边
+      g.fillStyle = '#fdf0d5';
+      rr(g, bx, by, bw, 15, 7); g.fill();
+      // 床尾薄毯
+      g.fillStyle = 'rgba(180,110,95,.55)';
+      rr(g, bx, by + bh - 26, bw, 26, 8); g.fill();
+      // 枕头
+      g.fillStyle = '#fdf6ea';
+      rr(g, o.x + 22, o.y + 15, 96, 36, 14); g.fill();
+      rr(g, o.x + 130, o.y + 15, 96, 36, 14); g.fill();
+      g.strokeStyle = 'rgba(200,180,150,.65)'; g.lineWidth = 1.6;
+      rr(g, o.x + 22, o.y + 15, 96, 36, 14); g.stroke();
+      rr(g, o.x + 130, o.y + 15, 96, 36, 14); g.stroke();
+      break;
+    }
+    case 'desk': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 10, 4); g.fill();
+      g.fillStyle = '#b98450';
+      rr(g, o.x, o.y, o.w, o.h, 10); g.fill();
+      g.fillStyle = '#cf9c63';
+      rr(g, o.x + 8, o.y + 8, o.w - 16, o.h - 16, 7); g.fill();
+      // 纸
+      g.fillStyle = '#fdf8ee';
+      rr(g, o.x + 70, o.y + 26, 84, 46, 3); g.fill();
+      g.strokeStyle = '#d9cdb8'; g.lineWidth = 1;
+      for (var ln = 0; ln < 4; ln++){
+        g.beginPath(); g.moveTo(o.x + 78, o.y + 36 + ln * 9); g.lineTo(o.x + 146, o.y + 36 + ln * 9); g.stroke();
+      }
+      break;
+    }
+    case 'lamp': {
+      g.fillStyle = '#e8c07a';
+      g.beginPath(); g.arc(o.x + 15, o.y + 15, 14, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,225,160,.35)';
+      g.beginPath(); g.arc(o.x + 15, o.y + 15, 26, 0, 7); g.fill();
+      break;
+    }
+    case 'shelf': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 4, o.y + o.h - 4, o.w, 8, 4); g.fill();
+      g.fillStyle = '#8f6238';
+      rr(g, o.x, o.y, o.w, o.h, 6); g.fill();
+      var cols = ['#c96a4a', '#5d8fa8', '#d8a84a', '#7a9e6a', '#b06b9a', '#4f6f9e'];
+      for (var bi2 = 0; bi2 < 12; bi2++){
+        g.fillStyle = cols[bi2 % cols.length];
+        g.fillRect(o.x + 8 + bi2 * 16, o.y + 9, 11, o.h - 20);
+      }
+      break;
+    }
+    case 'catbed': {
+      var cbx = o.x + o.w / 2, cby = o.y + o.h / 2;
+      g.fillStyle = 'rgba(50,34,16,.12)';
+      g.beginPath(); g.ellipse(cbx, o.y + o.h - 2, o.w * 0.52, 12, 0, 0, 7); g.fill();
+      g.fillStyle = '#dfb68c';
+      for (var an = 0; an < 14; an++){
+        var ang2 = an / 14 * Math.PI * 2;
+        g.beginPath();
+        g.arc(cbx + Math.cos(ang2) * o.w * 0.35, cby + Math.sin(ang2) * o.h * 0.35, 15, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = '#eac9a4';
+      g.beginPath(); g.ellipse(cbx, cby, o.w * 0.39, o.h * 0.39, 0, 0, 7); g.fill();
+      g.fillStyle = '#f8ead6';
+      g.beginPath(); g.ellipse(cbx, cby + 2, o.w * 0.27, o.h * 0.26, 0, 0, 7); g.fill();
+      // 小鱼抱枕
+      g.fillStyle = '#8fb3c8';
+      g.beginPath(); g.ellipse(cbx - 6, cby + 2, 15, 8, -0.3, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(cbx + 8, cby + 4); g.lineTo(cbx + 18, cby - 3); g.lineTo(cbx + 18, cby + 11); g.closePath(); g.fill();
+      g.fillStyle = '#33455a';
+      g.beginPath(); g.arc(cbx - 14, cby + 1, 1.6, 0, 7); g.fill();
+      break;
+    }
+    case 'doghouse': {
+      g.fillStyle = 'rgba(50,34,16,.18)';
+      rr(g, o.x + 4, o.y + o.h - 6, o.w, 12, 6); g.fill();
+      g.fillStyle = '#b07c4b';
+      rr(g, o.x, o.y + 18, o.w, o.h - 18, 6); g.fill();
+      g.fillStyle = '#8b5a2f';
+      g.beginPath();
+      g.moveTo(o.x - 8, o.y + 24); g.lineTo(o.x + o.w / 2, o.y - 16); g.lineTo(o.x + o.w + 8, o.y + 24);
+      g.closePath(); g.fill();
+      g.fillStyle = '#4a3524';
+      rr(g, o.x + o.w / 2 - 24, o.y + o.h - 52, 48, 52, 22); g.fill();
+      g.fillStyle = '#f0e0c0';
+      g.font = '12px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText('大黄', o.x + o.w / 2, o.y + 14);
+      g.textAlign = 'left';
+      break;
+    }
+    case 'dog': {
+      var dx2 = o.x + o.w / 2;
+      var dy2 = o.y + o.h / 2 + (o.moving ? Math.sin(t * 11) * 1.6 : 0);
+      g.save();
+      if (o.face === 1){ g.translate(dx2, 0); g.scale(-1, 1); g.translate(-dx2, 0); }
+      var wagAmp = (o.fx && o.fx.type === 'wag') ? 1 : 0.3;
+      var wag2 = Math.sin(t * (5 + wagAmp * 12)) * (6 + wagAmp * 11);
+      g.fillStyle = 'rgba(50,34,16,.18)';
+      g.beginPath(); g.ellipse(dx2, dy2 + 28, 52, 12, 0, 0, 7); g.fill();
+      // 尾巴
+      g.strokeStyle = '#c08a3a'; g.lineWidth = 13; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(dx2 + 30, dy2 + 8);
+      g.quadraticCurveTo(dx2 + 50, dy2 - 4 + wag2 * 0.4, dx2 + 56, dy2 - 16 + wag2 * 0.8);
+      g.stroke();
+      // 身体
+      g.fillStyle = '#d9a44e';
+      g.beginPath(); g.ellipse(dx2 + 6, dy2 + 10, 40, 25, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(160,110,45,.5)';
+      g.beginPath(); g.ellipse(dx2 + 14, dy2 + 3, 21, 12, 0.18, 0, 7); g.fill();
+      // 前爪
+      g.fillStyle = '#f0d6a8';
+      g.beginPath(); g.ellipse(dx2 - 18, dy2 + 30, 12, 7, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(dx2 + 6, dy2 + 32, 12, 7, 0, 0, 7); g.fill();
+      // 项圈
+      g.strokeStyle = '#d1543f'; g.lineWidth = 6;
+      g.beginPath(); g.arc(dx2 - 22, dy2 - 4, 16, -1.0, 1.0); g.stroke();
+      // 垂耳
+      g.fillStyle = '#a9762f';
+      g.beginPath(); g.ellipse(dx2 - 48, dy2 - 18, 9, 18, 0.55, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(dx2 - 15, dy2 - 22, 9, 18, -0.45, 0, 7); g.fill();
+      // 头
+      g.fillStyle = '#e6b45f';
+      g.beginPath(); g.arc(dx2 - 32, dy2 - 8, 21, 0, 7); g.fill();
+      // 口鼻
+      g.fillStyle = '#f2d3a0';
+      g.beginPath(); g.ellipse(dx2 - 40, dy2 + 4, 13, 10, 0, 0, 7); g.fill();
+      // 眼睛
+      g.fillStyle = '#33240f';
+      g.beginPath(); g.arc(dx2 - 41, dy2 - 14, 3.4, 0, 7); g.fill();
+      g.beginPath(); g.arc(dx2 - 24, dy2 - 15, 3.4, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      g.beginPath(); g.arc(dx2 - 42, dy2 - 15.4, 1.2, 0, 7); g.fill();
+      g.beginPath(); g.arc(dx2 - 25, dy2 - 16.4, 1.2, 0, 7); g.fill();
+      // 鼻子
+      g.fillStyle = '#2b1d10';
+      g.beginPath(); g.ellipse(dx2 - 46, dy2 + 1, 6, 4.6, -0.15, 0, 7); g.fill();
+      // 舌头
+      g.fillStyle = '#e8778a';
+      g.beginPath(); g.ellipse(dx2 - 40, dy2 + 14, 6, 7, 0, 0, 7); g.fill();
+      g.restore();
+      break;
+    }
+    case 'bigtree': {
+      var tx3 = o.x + o.w / 2, ty3 = o.y + o.h;
+      g.fillStyle = 'rgba(50,34,16,.2)';
+      g.beginPath(); g.ellipse(tx3, ty3, 62, 16, 0, 0, 7); g.fill();
+      g.fillStyle = '#8a5f36';
+      rr(g, tx3 - 20, ty3 - 150, 40, 150, 10); g.fill();
+      g.fillStyle = '#7a5029';
+      g.fillRect(tx3 - 4, ty3 - 150, 8, 150);
+      // 树冠
+      var cr = [[0, -190, 78], [-52, -160, 54], [52, -158, 56], [0, -232, 52], [-40, -210, 44], [44, -212, 42]];
+      for (var ci = 0; ci < cr.length; ci++){
+        g.fillStyle = ci % 2 ? '#5d9e57' : '#68ab5f';
+        g.beginPath(); g.arc(tx3 + cr[ci][0], ty3 + cr[ci][1], cr[ci][2], 0, 7); g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,.16)';
+      g.beginPath(); g.arc(tx3 - 26, ty3 - 214, 30, 0, 7); g.fill();
+      break;
+    }
+    case 'vat': {
+      var vx = o.x + o.w / 2, vy = o.y + o.h / 2;
+      g.fillStyle = 'rgba(50,34,16,.2)';
+      g.beginPath(); g.ellipse(vx, o.y + o.h - 4, o.w / 2 + 5, 13, 0, 0, 7); g.fill();
+      // 石缸
+      g.fillStyle = '#8f979c';
+      g.beginPath(); g.ellipse(vx, vy, o.w / 2, o.h / 2, 0, 0, 7); g.fill();
+      g.fillStyle = '#a8b0b5';
+      g.beginPath(); g.ellipse(vx, vy - 2, o.w / 2 - 5, o.h / 2 - 6, 0, 0, 7); g.fill();
+      // 青苔
+      g.fillStyle = 'rgba(110,150,95,.5)';
+      g.beginPath(); g.ellipse(vx - 22, vy + 16, 16, 7, -0.3, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(vx + 24, vy + 12, 12, 6, 0.4, 0, 7); g.fill();
+      // 水
+      g.fillStyle = 'rgba(126,186,206,.95)';
+      g.beginPath(); g.ellipse(vx, vy - 3, o.w / 2 - 14, o.h / 2 - 15, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(175,220,235,.9)';
+      g.beginPath(); g.ellipse(vx - 10, vy - 9, 15, 7, -0.35, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.ellipse(vx + 6, vy + 4, 12, 5, 0.2, 0, 7); g.stroke();
+      break;
+    }
+    case 'flowers': {
+      for (var fi = 0; fi < 14; fi++){
+        var fx2 = o.x + 14 + (fi * 37) % (o.w - 24);
+        var fy2 = o.y + 16 + (fi * 53) % (o.h - 26);
+        g.strokeStyle = '#5d9e57'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(fx2, fy2 + 10); g.lineTo(fx2, fy2); g.stroke();
+        var col = ['#f2a0b5', '#f7d06b', '#e88ab0', '#fbf3e3'][fi % 4];
+        for (var pt = 0; pt < 5; pt++){
+          var ang = pt / 5 * Math.PI * 2;
+          g.fillStyle = col;
+          g.beginPath(); g.arc(fx2 + Math.cos(ang) * 4, fy2 + Math.sin(ang) * 4, 3.4, 0, 7); g.fill();
+        }
+        g.fillStyle = '#f6d36a';
+        g.beginPath(); g.arc(fx2, fy2, 2.6, 0, 7); g.fill();
+      }
+      break;
+    }
+    case 'laundry': {
+      g.strokeStyle = '#8a7a62'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(o.x, o.y + 10); g.lineTo(o.x + o.w, o.y + 10); g.stroke();
+      // 两个柱子
+      g.fillStyle = '#9c7a52';
+      g.fillRect(o.x - 6, o.y - 40, 8, 60);
+      g.fillRect(o.x + o.w - 2, o.y - 40, 8, 60);
+      // 床单（随时间飘）
+      for (var cl = 0; cl < 2; cl++){
+        var cx2 = o.x + 40 + cl * 200;
+        var sway = Math.sin(t * 1.4 + cl) * 6;
+        g.fillStyle = cl === 0 ? '#f5f0e4' : '#cfe3ee';
+        g.beginPath();
+        g.moveTo(cx2, o.y - 28);
+        g.lineTo(cx2 + 96, o.y - 28);
+        g.quadraticCurveTo(cx2 + 100 + sway, o.y + 20, cx2 + 86 + sway, o.y + 66);
+        g.quadraticCurveTo(cx2 + 44, o.y + 52, cx2 + 8 + sway, o.y + 66);
+        g.quadraticCurveTo(cx2 - 4 + sway, o.y + 20, cx2, o.y - 28);
+        g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(180,165,140,.6)'; g.lineWidth = 1.6; g.stroke();
+      }
+      break;
+    }
+    case 'yardmat': {
+      // 房子正面的家门（被丧尸拍时会抖、会裂；裂够了就被撞开）
+      var dx2 = o.x + 6, dy2 = o.y - 52, dw2 = o.w - 12, dh2 = 52;
+      if (state.doorBroken){
+        // 撞开的样子：门洞一片黑，门板歪在一边，断口带木茬
+        g.fillStyle = '#1c1309';
+        rr(g, dx2, dy2, dw2, dh2, 5); g.fill();
+        g.fillStyle = 'rgba(255,205,130,.16)';
+        rr(g, dx2 + 14, dy2 + 8, dw2 - 26, dh2 - 20, 4); g.fill();
+        g.save();
+        g.translate(dx2 + dw2 - 20, dy2 + 3);
+        g.rotate(0.18);
+        g.fillStyle = '#7a5232';
+        rr(g, 0, 0, 22, dh2 - 6, 4); g.fill();
+        g.fillStyle = '#96693f';
+        rr(g, 3, 3, 16, dh2 - 12, 3); g.fill();
+        g.restore();
+        g.strokeStyle = 'rgba(226,198,152,.6)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(dx2 + 3, dy2 + 10); g.lineTo(dx2 + 12, dy2 + 17); g.stroke();
+        g.beginPath(); g.moveTo(dx2 + 3, dy2 + dh2 - 13); g.lineTo(dx2 + 13, dy2 + dh2 - 21); g.stroke();
+      } else {
+        var dsk2 = state.doorShake > 0 ? Math.sin(state.t * 52) * 2.4 : 0;
+        g.save(); g.translate(dsk2, 0);
+        g.fillStyle = '#7a5232';
+        rr(g, dx2, dy2, dw2, dh2, 5); g.fill();
+        g.fillStyle = '#96693f';
+        rr(g, dx2 + 4, dy2 + 4, dw2 - 8, dh2 - 6, 4); g.fill();
+        g.strokeStyle = 'rgba(70,44,22,.75)'; g.lineWidth = 2;
+        rr(g, dx2 + 10, dy2 + 10, dw2 - 20, dh2 - 22, 3); g.stroke();
+        g.fillStyle = '#e6c680';
+        g.beginPath(); g.arc(dx2 + dw2 - 12, dy2 + dh2 * 0.58, 3.4, 0, 7); g.fill();
+        drawCracks(g, dx2 + 4, dy2 + 4, dw2 - 8, dh2 - 6, state.doorCrack);
+        g.restore();
+      }
+      g.fillStyle = 'rgba(120,90,60,.35)';
+      rr(g, o.x, o.y, o.w, o.h, 8); g.fill();
+      g.fillStyle = 'rgba(214,160,110,.85)';
+      rr(g, o.x + 4, o.y + 4, o.w - 8, o.h - 8, 7); g.fill();
+      g.strokeStyle = 'rgba(150,110,70,.7)'; g.lineWidth = 2;
+      rr(g, o.x + 4, o.y + 4, o.w - 8, o.h - 8, 7); g.stroke();
+      g.fillStyle = 'rgba(90,62,38,.75)';
+      g.font = '12px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText('家 门', o.x + o.w / 2, o.y + o.h / 2 + 4);
+      g.textAlign = 'left';
+      break;
+    }
+    case 'bamboo': {
+      var bax = o.x, bay = o.y, baw = o.w, bah = o.h;
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, bax + 4, bay + bah - 8, baw, 10, 5); g.fill();
+      g.strokeStyle = '#b98d4f'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(bax + 14, bay + bah); g.lineTo(bax + 10, bay + 12); g.stroke();
+      g.beginPath(); g.moveTo(bax + baw - 14, bay + bah); g.lineTo(bax + baw - 10, bay + 12); g.stroke();
+      g.lineWidth = 4;
+      for (var bbl = 0; bbl < 3; bbl++){
+        g.beginPath(); g.moveTo(bax + 10, bay + 14 + bbl * 12); g.lineTo(bax + baw - 10, bay + 14 + bbl * 12); g.stroke();
+      }
+      g.fillStyle = '#c79a56';
+      rr(g, bax + 8, bay + 48, baw - 16, 14, 4); g.fill();
+      g.strokeStyle = 'rgba(120,84,40,.5)'; g.lineWidth = 2;
+      for (var bbs = 0; bbs < 6; bbs++){
+        g.beginPath(); g.moveTo(bax + 12 + bbs * (baw - 24) / 5, bay + 49); g.lineTo(bax + 12 + bbs * (baw - 24) / 5, bay + 61); g.stroke();
+      }
+      g.strokeStyle = '#b98d4f'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(bax + 18, bay + 62); g.lineTo(bax + 14, bay + bah); g.stroke();
+      g.beginPath(); g.moveTo(bax + baw - 18, bay + 62); g.lineTo(bax + baw - 14, bay + bah); g.stroke();
+      break;
+    }
+    case 'nuncle': {
+      var nux = o.x + o.w / 2, nuy = o.y + o.h;
+      g.fillStyle = 'rgba(40,32,20,.18)';
+      g.beginPath(); g.ellipse(nux, nuy - 2, 20, 6, 0, 0, 7); g.fill();
+      g.strokeStyle = '#8a7358'; g.lineWidth = 7; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(nux - 7, nuy - 42); g.lineTo(nux - 8, nuy - 6); g.stroke();
+      g.beginPath(); g.moveTo(nux + 7, nuy - 42); g.lineTo(nux + 8, nuy - 6); g.stroke();
+      g.fillStyle = '#5d6b78';
+      rr(g, nux - 13, nuy - 46, 26, 16, 5); g.fill();
+      g.fillStyle = '#f4f1e8';
+      rr(g, nux - 13, nuy - 76, 26, 34, 7); g.fill();
+      g.fillStyle = 'rgba(190,180,160,.3)';
+      rr(g, nux - 13, nuy - 54, 26, 8, 4); g.fill();
+      g.strokeStyle = '#d6a882'; g.lineWidth = 6;
+      var fanSw2 = Math.sin(t * 2.4) * 8;
+      g.beginPath(); g.moveTo(nux - 12, nuy - 72); g.lineTo(nux - 23, nuy - 58); g.stroke();
+      g.beginPath(); g.moveTo(nux + 12, nuy - 72); g.lineTo(nux + 21, nuy - 60); g.stroke();
+      g.save();
+      g.translate(nux + 22, nuy - 62);
+      g.rotate(-0.35 + fanSw2 * 0.045);
+      g.fillStyle = '#d9bb7a';
+      g.beginPath(); g.ellipse(0, -13, 12, 15, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(150,110,60,.55)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(-6, -3); g.lineTo(0, -27); g.stroke();
+      g.beginPath(); g.moveTo(6, -3); g.lineTo(2, -27); g.stroke();
+      g.strokeStyle = '#8a6a44'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -6); g.stroke();
+      g.restore();
+      g.fillStyle = '#e8bb92';
+      g.beginPath(); g.arc(nux, nuy - 88, 12, 0, 7); g.fill();
+      g.fillStyle = '#d6d2c8';
+      g.beginPath(); g.arc(nux, nuy - 92, 12, Math.PI, 0); g.fill();
+      g.fillStyle = '#3b2a1a';
+      g.beginPath(); g.arc(nux - 4, nuy - 88, 1.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(nux + 4, nuy - 88, 1.5, 0, 7); g.fill();
+      g.strokeStyle = '#a9754a'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(nux, nuy - 84, 4, 0.3, Math.PI - 0.3); g.stroke();
+      g.fillStyle = '#d6d2c8';
+      g.beginPath(); g.ellipse(nux, nuy - 78, 4, 3, 0, 0, 7); g.fill();
+      break;
+    }
+    case 'nkid': {
+      var nkx = o.x + o.w / 2, nky = o.y + o.h;
+      g.fillStyle = 'rgba(40,32,20,.16)';
+      g.beginPath(); g.ellipse(nkx, nky - 2, 14, 5, 0, 0, 7); g.fill();
+      g.strokeStyle = '#6f7d8c'; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(nkx - 9, nky - 4); g.lineTo(nkx + 2, nky - 20); g.stroke();
+      g.beginPath(); g.moveTo(nkx + 9, nky - 4); g.lineTo(nkx + 2, nky - 20); g.stroke();
+      g.fillStyle = '#e9c85a';
+      rr(g, nkx - 11, nky - 44, 22, 26, 8); g.fill();
+      g.strokeStyle = '#e8bb92'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(nkx - 10, nky - 38); g.lineTo(nkx - 16, nky - 14); g.stroke();
+      g.beginPath(); g.moveTo(nkx + 10, nky - 38); g.lineTo(nkx + 16, nky - 16); g.stroke();
+      g.fillStyle = '#e8bb92';
+      g.beginPath(); g.arc(nkx, nky - 54, 11, 0, 7); g.fill();
+      g.fillStyle = '#2f2823';
+      g.beginPath(); g.arc(nkx, nky - 57, 11, Math.PI, 0); g.fill();
+      g.fillStyle = '#3b2a1a';
+      g.beginPath(); g.arc(nkx - 4, nky - 54, 1.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(nkx + 4, nky - 54, 1.5, 0, 7); g.fill();
+      g.strokeStyle = '#a9754a'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(nkx, nky - 50, 3.4, 0.3, Math.PI - 0.3); g.stroke();
+      var mbc = ['#6fc3e8', '#e88a6f', '#8ad46f'];
+      for (var mbi = 0; mbi < 3; mbi++){
+        g.fillStyle = mbc[mbi];
+        g.beginPath(); g.arc(nkx + 18 + mbi * 9, nky - 5, 3.2, 0, 7); g.fill();
+      }
+      break;
+    }
+    case 'ncat': {
+      var ncx = o.x + o.w / 2, ncy = o.y + o.h;
+      g.fillStyle = 'rgba(40,32,20,.2)';
+      g.beginPath(); g.ellipse(ncx, ncy + 2, 16, 5, 0, 0, 7); g.fill();
+      g.strokeStyle = '#f4f1ea'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(ncx + 10, ncy - 4);
+      g.quadraticCurveTo(ncx + 24, ncy - 14 + Math.sin(t * 2) * 3, ncx + 20, ncy - 26);
+      g.stroke();
+      g.fillStyle = '#f8f5ee';
+      g.beginPath(); g.ellipse(ncx, ncy - 12, 13, 15, 0, 0, 7); g.fill();
+      g.beginPath(); g.arc(ncx - 2, ncy - 30, 10, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(ncx - 10, ncy - 36); g.lineTo(ncx - 12, ncy - 45); g.lineTo(ncx - 4, ncy - 39); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(ncx + 5, ncy - 38); g.lineTo(ncx + 8, ncy - 46); g.lineTo(ncx + 11, ncy - 37); g.closePath(); g.fill();
+      g.fillStyle = '#4a7f8e';
+      g.beginPath(); g.ellipse(ncx - 6, ncy - 31, 2.4, 3, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(ncx + 2, ncy - 31, 2.4, 3, 0, 0, 7); g.fill();
+      g.fillStyle = '#3a2b1c';
+      g.beginPath(); g.ellipse(ncx - 6, ncy - 31, 1, 2.6, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(ncx + 2, ncy - 31, 1, 2.6, 0, 0, 7); g.fill();
+      g.fillStyle = '#e8a8a0';
+      g.beginPath(); g.moveTo(ncx - 2, ncy - 26); g.lineTo(ncx + 1, ncy - 26); g.lineTo(ncx - 0.5, ncy - 24); g.closePath(); g.fill();
+      break;
+    }
+    case 'bike': {
+      var bkimg = o.x, bkind = o.y + o.h;
+      g.fillStyle = 'rgba(40,32,20,.18)';
+      rr(g, bkimg + 6, bkind - 6, o.w - 6, 9, 4); g.fill();
+      var bkr = 22;
+      g.strokeStyle = '#2f3238'; g.lineWidth = 4;
+      g.beginPath(); g.arc(bkimg + bkr + 4, bkind - bkr, bkr, 0, 7); g.stroke();
+      g.beginPath(); g.arc(bkimg + o.w - bkr - 4, bkind - bkr, bkr, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(185,185,185,.7)'; g.lineWidth = 1.3;
+      for (var bks = 0; bks < 8; bks++){
+        var bka = bks / 8 * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(bkimg + bkr + 4 + Math.cos(bka) * bkr, bkind - bkr + Math.sin(bka) * bkr);
+        g.lineTo(bkimg + bkr + 4, bkind - bkr); g.stroke();
+      }
+      g.strokeStyle = '#2f6b4f'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(bkimg + bkr + 4, bkind - bkr); g.lineTo(bkimg + o.w / 2, bkind - 62); g.lineTo(bkimg + o.w - bkr - 4, bkind - bkr); g.stroke();
+      g.beginPath(); g.moveTo(bkimg + o.w / 2, bkind - 62); g.lineTo(bkimg + o.w / 2 - 6, bkind - 24); g.lineTo(bkimg + bkr + 4, bkind - bkr); g.stroke();
+      g.strokeStyle = '#9aa0a8'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(bkimg + o.w / 2, bkind - 62); g.lineTo(bkimg + o.w - 20, bkind - 76); g.stroke();
+      g.beginPath(); g.moveTo(bkimg + o.w - 28, bkind - 78); g.lineTo(bkimg + o.w - 10, bkind - 78); g.stroke();
+      g.fillStyle = '#2b2e33';
+      rr(g, bkimg + o.w / 2 - 17, bkind - 68, 26, 8, 4); g.fill();
+      g.fillStyle = '#d9c98a';
+      g.beginPath(); g.arc(bkimg + o.w - 25, bkind - 80, 3.4, 0, 7); g.fill();
+      break;
+    }
+    case 'mailbox': {
+      var mbx = o.x, mby = o.y + o.h;
+      g.fillStyle = 'rgba(40,32,20,.16)';
+      rr(g, mbx + 6, mby - 5, o.w - 4, 8, 4); g.fill();
+      g.fillStyle = '#6b5a45';
+      g.fillRect(mbx + o.w / 2 - 3, mby - 52, 6, 52);
+      g.fillStyle = '#4f7a5c';
+      rr(g, mbx, mby - 88, o.w, 40, 6); g.fill();
+      g.fillStyle = '#3f624a';
+      rr(g, mbx + 3, mby - 85, o.w - 6, 10, 4); g.fill();
+      g.strokeStyle = 'rgba(240,240,230,.7)'; g.lineWidth = 2;
+      rr(g, mbx + 8, mby - 66, o.w - 16, 7, 2); g.stroke();
+      g.fillStyle = '#f7f2e4';
+      rr(g, mbx + 12, mby - 80, 18, 10, 2); g.fill();
+      break;
+    }
+    case 'pots': {
+      var poc = ['#c96a4a', '#e8a93f', '#b56a8a'];
+      for (var poi = 0; poi < 3; poi++){
+        var pox = o.x + poi * (o.w / 3), poy = o.y + o.h;
+        g.fillStyle = '#a8623f';
+        rr(g, pox, poy - 26, o.w / 3 - 6, 24, 4); g.fill();
+        g.fillStyle = '#8a4f33';
+        rr(g, pox, poy - 28, o.w / 3 - 6, 7, 3); g.fill();
+        g.strokeStyle = '#4f7a4a'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(pox + 12, poy - 28); g.lineTo(pox + 10, poy - 44); g.stroke();
+        for (var pof = 0; pof < 3; pof++){
+          g.fillStyle = poc[(poi + pof) % 3];
+          g.beginPath(); g.arc(pox + 6 + pof * 8, poy - 46 + (pof % 2) * 5, 5, 0, 7); g.fill();
+        }
+      }
+      break;
+    }
+    case 'ntables': {
+      var ntx = o.x, nty = o.y, ntw = o.w, nth = o.h;
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, ntx + 3, nty + nth - 6, ntw, 10, 5); g.fill();
+      g.fillStyle = '#9a7346';
+      rr(g, ntx + 6, nty + nth - 22, 8, 22, 3); g.fill();
+      rr(g, ntx + ntw - 14, nty + nth - 22, 8, 22, 3); g.fill();
+      g.fillStyle = '#b98a55';
+      rr(g, ntx, nty, ntw, nth - 20, 8); g.fill();
+      g.fillStyle = '#c99d63';
+      rr(g, ntx + 5, nty + 5, ntw - 10, nth - 30, 6); g.fill();
+      // 搪瓷茶壶
+      g.fillStyle = '#dfe8e2';
+      g.beginPath(); g.ellipse(ntx + 30, nty + 26, 15, 12, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(ntx + 30, nty + 16, 7, 4, 0, 0, 7); g.fill();
+      g.strokeStyle = '#8fa89a'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(ntx + 43, nty + 27); g.quadraticCurveTo(ntx + 50, nty + 26, ntx + 44, nty + 20); g.stroke();
+      g.fillStyle = '#4a7a8c';
+      g.fillRect(ntx + 22, nty + 20, 16, 3);
+      // 茶碗
+      g.fillStyle = '#f3efe2';
+      g.beginPath(); g.ellipse(ntx + 66, nty + 30, 11, 8, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(120,90,60,.55)';
+      g.beginPath(); g.ellipse(ntx + 66, nty + 29, 7, 4.6, 0, 0, 7); g.fill();
+      break;
+    }
+    case 'slipper': {
+      g.fillStyle = '#8fa6b8';
+      g.beginPath(); g.ellipse(o.x + 16, o.y + 12, 16, 9, 0.2, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(o.x + 42, o.y + 15, 16, 9, -0.15, 0, 7); g.fill();
+      g.fillStyle = '#e8f0f4';
+      g.beginPath(); g.ellipse(o.x + 16, o.y + 10, 9, 5, 0.2, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(o.x + 42, o.y + 13, 9, 5, -0.15, 0, 7); g.fill();
+      break;
+    }
+    case 'foodbag': {
+      g.fillStyle = 'rgba(50,34,16,.16)';
+      rr(g, o.x + 3, o.y + o.h - 6, o.w, 9, 4); g.fill();
+      g.fillStyle = '#c98f4a';
+      rr(g, o.x, o.y, o.w, o.h, 5); g.fill();
+      g.fillStyle = '#e8b96f';
+      rr(g, o.x + 5, o.y + 9, o.w - 10, o.h - 24, 3); g.fill();
+      g.fillStyle = '#6b4a28';
+      g.font = 'bold 11px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText('猫粮', o.x + o.w / 2, o.y + 30);
+      g.textAlign = 'left';
+      break;
+    }
+    case 'paper': {
+      g.save();
+      g.translate(o.x + o.w / 2, o.y + o.h / 2);
+      g.rotate(-0.1);
+      g.fillStyle = 'rgba(250,246,235,.95)';
+      rr(g, -o.w / 2, -o.h / 2, o.w, o.h, 2); g.fill();
+      g.strokeStyle = 'rgba(190,180,165,.9)'; g.lineWidth = 1.4;
+      for (var pl = 0; pl < 4; pl++){
+        g.beginPath(); g.moveTo(-o.w / 2 + 7, -o.h / 2 + 10 + pl * 8); g.lineTo(o.w / 2 - 7, -o.h / 2 + 10 + pl * 8); g.stroke();
+      }
+      g.restore();
+      break;
+    }
+    case 'ball': {
+      g.fillStyle = 'rgba(50,34,16,.15)';
+      g.beginPath(); g.ellipse(o.x + 14, o.y + 27, 12, 4, 0, 0, 7); g.fill();
+      g.fillStyle = '#e0663f';
+      g.beginPath(); g.arc(o.x + 14, o.y + 14, 12, 0, 7); g.fill();
+      g.fillStyle = '#f2c14e';
+      g.beginPath(); g.arc(o.x + 14, o.y + 14, 12, -0.5, 0.9); g.lineTo(o.x + 14, o.y + 14); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      g.beginPath(); g.arc(o.x + 10, o.y + 9, 3.4, 0, 7); g.fill();
+      break;
+    }
+    case 'books': {
+      var bcols = ['#c96a4a', '#5d8fa8', '#d8a84a', '#7a9e6a'];
+      for (var bq = 0; bq < 4; bq++){
+        g.fillStyle = bcols[bq];
+        rr(g, o.x + bq * 4, o.y + o.h - 12 - bq * 8, 76, 9, 2); g.fill();
+      }
+      break;
+    }
+    case 'stone': {
+      g.fillStyle = 'rgba(50,34,16,.18)';
+      g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h - 8, o.w / 2, 12, 0, 0, 7); g.fill();
+      g.fillStyle = '#b9b3a6';
+      rr(g, o.x, o.y, o.w, o.h, 12); g.fill();
+      g.fillStyle = '#cbc5b8';
+      rr(g, o.x + 8, o.y + 8, o.w - 16, o.h - 16, 9); g.fill();
+      break;
+    }
+    case 'path': {
+      g.fillStyle = 'rgba(198,188,168,.9)';
+      var seed = 7;
+      for (var py = 6; py < o.h; py += 54){
+        seed = (seed * 37 + 13) % 100;
+        var order = seed % 2 ? [0, 1] : [1, 0];
+        for (var ci3 = 0; ci3 < 2; ci3++){
+          var jx2 = ((seed + ci3 * 29) % 15) - 7;
+          var jy2 = ((seed + ci3 * 17) % 9) - 4;
+          rr(g, o.x + 10 + order[ci3] * 78 + jx2, o.y + py + jy2, 62, 40, 11);
+          g.fill();
+        }
+      }
+      break;
+    }
+  }
+}
+
+// ============================================================
+// 11. 画猫
+// ============================================================
+function drawCat(g, x, y, dir, t, moving){
+  g.save();
+  g.translate(x, y);
+
+  // 影子
+  g.fillStyle = 'rgba(50,34,16,.20)';
+  g.beginPath(); g.ellipse(0, 12, 21, 9, 0, 0, 7); g.fill();
+
+  if (state.inBox){
+    g.fillStyle = '#e8a659';
+    g.beginPath(); g.arc(0, -2, 13, 0, 7); g.fill();
+    g.fillStyle = '#d98a3f';
+    g.beginPath(); g.moveTo(-13, -7); g.lineTo(-5, -23); g.lineTo(-1, -8); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(13, -7); g.lineTo(5, -23); g.lineTo(1, -8); g.closePath(); g.fill();
+    g.fillStyle = '#f6b9a8';
+    g.beginPath(); g.moveTo(-10, -9); g.lineTo(-5.5, -19); g.lineTo(-3, -9.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(10, -9); g.lineTo(5.5, -19); g.lineTo(3, -9.5); g.closePath(); g.fill();
+    g.fillStyle = '#2c2118';
+    g.beginPath(); g.ellipse(-4.5, -1, 2.6, 3.1, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(4.5, -1, 2.6, 3.1, 0, 0, 7); g.fill();
+    g.restore();
+    return;
+  }
+
+  var gait = moving ? Math.sin(t * 15) : 0;
+  var bob = moving ? Math.abs(Math.sin(t * 15)) * 1.6 : Math.sin(t * 2) * 0.6;
+  var sway = Math.sin(t * (moving ? 9 : 2.2)) * (moving ? 6 : 3.5);
+  var ang = dir === 'up' ? -Math.PI / 2 : dir === 'down' ? Math.PI / 2 : dir === 'left' ? Math.PI : 0;
+  var fx = Math.cos(ang), fy = Math.sin(ang);
+  var lookX = fx * 1.5, lookY = fy * 1.1;
+
+  g.translate(0, -bob);
+
+  // 局部坐标：+x 是猫的前方，±y 是身体两侧（四脚着地爬行）
+  g.save();
+  g.rotate(ang);
+
+  // 尾巴（从屁股往后甩）
+  g.lineCap = 'round';
+  g.strokeStyle = '#e8a659'; g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(-16, 0);
+  g.bezierCurveTo(-23, sway * 0.4, -28, sway + 6, -33, sway * 1.3 + 7);
+  g.stroke();
+  g.strokeStyle = '#c97c33'; g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(-29, sway * 1.1 + 5);
+  g.lineTo(-33, sway * 1.3 + 7);
+  g.stroke();
+
+  // 四条腿：对角交替迈步
+  var legs = [[-9, -15, 0], [-9, 15, Math.PI], [9, -15, Math.PI], [9, 15, 0]];
+  for (var li = 0; li < 4; li++){
+    var la = legs[li][0] + (moving ? Math.sin(t * 15 + legs[li][2]) * 5 : 0);
+    var ls = legs[li][1] + (moving ? Math.sin(t * 15 + legs[li][2]) * 1.4 : 0);
+    g.fillStyle = '#f9e7cc';
+    g.beginPath(); g.ellipse(la, ls, 8, 5.5, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(190,130,60,.5)'; g.lineWidth = 1.4; g.stroke();
+  }
+
+  // 身体（背）
+  g.fillStyle = '#f0b56a';
+  g.beginPath(); g.ellipse(0, 0, 21, 13.5, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(200,120,50,.42)'; g.lineWidth = 3;
+  for (var si = -1; si <= 1; si++){
+    g.beginPath();
+    g.moveTo(si * 7 - 3, -12);
+    g.quadraticCurveTo(si * 7 + 4, 0, si * 7 - 3, 12);
+    g.stroke();
+  }
+  // 白胸口
+  g.fillStyle = '#fdf3e2';
+  g.beginPath(); g.ellipse(11, 0, 9, 8, 0, 0, 7); g.fill();
+
+  g.restore();
+
+  // 头：正脸朝观众，位置随行进方向前移
+  var hx = fx * 17, hy = fy * 17 - 3;
+  g.fillStyle = '#e8a659';
+  g.beginPath(); g.moveTo(hx - 13, hy - 6); g.lineTo(hx - 8, hy - 22); g.lineTo(hx - 1, hy - 9); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(hx + 13, hy - 6); g.lineTo(hx + 8, hy - 22); g.lineTo(hx + 1, hy - 9); g.closePath(); g.fill();
+  g.fillStyle = '#f6b9a8';
+  g.beginPath(); g.moveTo(hx - 11, hy - 8); g.lineTo(hx - 8, hy - 18.5); g.lineTo(hx - 3.5, hy - 9); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(hx + 11, hy - 8); g.lineTo(hx + 8, hy - 18.5); g.lineTo(hx + 3.5, hy - 9); g.closePath(); g.fill();
+  g.fillStyle = '#f5bd76';
+  g.beginPath(); g.arc(hx, hy, 14, 0, 7); g.fill();
+  g.strokeStyle = '#d98a3f'; g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(hx - 7, hy - 8); g.lineTo(hx - 3.5, hy - 4.5); g.lineTo(hx, hy - 8);
+  g.lineTo(hx + 3.5, hy - 4.5); g.lineTo(hx + 7, hy - 8);
+  g.stroke();
+  var blink = (Math.sin(t * 0.85 + 1.2) > 0.975) ? 0.15 : 1;
+  g.fillStyle = '#fffdf8';
+  g.beginPath(); g.ellipse(hx - 5.4, hy - 0.5, 4.2, 4.6 * blink, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(hx + 5.4, hy - 0.5, 4.2, 4.6 * blink, 0, 0, 7); g.fill();
+  g.fillStyle = '#3a2a1a';
+  g.beginPath(); g.ellipse(hx - 5.4 + lookX, hy - 0.5 + lookY * 0.8, 2.4, 3.2 * blink, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(hx + 5.4 + lookX, hy - 0.5 + lookY * 0.8, 2.4, 3.2 * blink, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  g.beginPath(); g.arc(hx - 6.3, hy - 2, 1.1, 0, 7); g.fill();
+  g.beginPath(); g.arc(hx + 4.5, hy - 2, 1.1, 0, 7); g.fill();
+  g.fillStyle = '#e8798a';
+  g.beginPath(); g.moveTo(hx, hy + 5.5); g.lineTo(hx - 2.6, hy + 3.4); g.lineTo(hx + 2.6, hy + 3.4); g.closePath(); g.fill();
+  g.strokeStyle = '#a86a3a'; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(hx, hy + 5.8); g.lineTo(hx, hy + 7.4); g.stroke();
+  g.beginPath(); g.arc(hx - 2.1, hy + 7.4, 2.1, 0, Math.PI); g.stroke();
+  g.beginPath(); g.arc(hx + 2.1, hy + 7.4, 2.1, 0, Math.PI); g.stroke();
+  g.fillStyle = 'rgba(240,140,130,.32)';
+  g.beginPath(); g.ellipse(hx - 9, hy + 4, 3.4, 2.2, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(hx + 9, hy + 4, 3.4, 2.2, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.1;
+  g.beginPath(); g.moveTo(hx - 11, hy + 3); g.lineTo(hx - 19, hy + 1); g.stroke();
+  g.beginPath(); g.moveTo(hx - 11, hy + 5.5); g.lineTo(hx - 19, hy + 6.5); g.stroke();
+  g.beginPath(); g.moveTo(hx + 11, hy + 3); g.lineTo(hx + 19, hy + 1); g.stroke();
+  g.beginPath(); g.moveTo(hx + 11, hy + 5.5); g.lineTo(hx + 19, hy + 6.5); g.stroke();
+
+  g.restore();
+}
+
+// ============================================================
+// 12. 主绘制
+// ============================================================
+function draw(){
+  var g = ctx;
+  var dprNow = Math.min(window.devicePixelRatio || 1, 2);
+  g.setTransform(dprNow * scale, 0, 0, dprNow * scale, dprNow * ox, dprNow * oy);
+  g.clearRect(0, 0, LW, LH);
+
+  // 底色
+  g.fillStyle = '#241c14';
+  g.fillRect(0, 0, LW, LH);
+
+  g.save();
+  g.beginPath(); g.rect(0, 0, LW, LH); g.clip();
+  var shk = state.shake > 0 ? state.shake : 0;
+  g.translate(-cam.x + (Math.random() - 0.5) * shk * 18, -cam.y + (Math.random() - 0.5) * shk * 18);
+
+  drawFloor();
+  drawWalls();
+
+  var m = maps[cur];
+  var items = [];
+  for (var i = 0; i < m.objects.length; i++) items.push(m.objects[i]);
+  if (state.zombie && cur === 'yard'){
+    for (var hz = 0; hz < horde.length; hz++) if (!horde[hz].gone) items.push(horde[hz]);
+  }
+  if (state.zombie && cur === 'house1'){
+    for (var hz2 = 0; hz2 < indoorZ.length; hz2++) items.push(indoorZ[hz2]);
+  }
+  if (state.raid && cur === 'yard'){
+    for (var qb = 0; qb < banditsYard.length; qb++) if (!banditsYard[qb].gone) items.push(banditsYard[qb]);
+  }
+  if (state.raid && cur === 'house1'){
+    for (var qb2 = 0; qb2 < banditsIn.length; qb2++) if (!banditsIn[qb2].gone) items.push(banditsIn[qb2]);
+  }
+  items.sort(function(a, b){ return (a.base || 0) - (b.base || 0); });
+
+  var climbing = state.climb > 0;
+  var drewCat = false;
+  for (var k = 0; k < items.length; k++){
+    var o = items[k];
+    if (!climbing && !drewCat && (o.base || 0) > cat.y + 10){
+      drawCat(g, cat.x, cat.y, cat.dir, state.t, cat.moving);
+      drewCat = true;
+    }
+    drawObject(g, o, state.t);
+  }
+  if (climbing){
+    // 攀爬中：猫贴在猫爬架上，随进度往上挪，画在所有家具之上
+    var co = state.climbObj || { x: cat.x - 50, y: cat.y - 90, h: 100 };
+    var topY = co.y + 10;
+    var botY = co.y + co.h - 6;
+    var cy = botY + (topY - botY) * state.climb;
+    var swayX = Math.sin(state.t * 9) * 1.2 * (1 - state.climb);
+    g.save();
+    g.translate(co.x + co.w / 2 + swayX, cy);
+    var cs = 1 - state.climb * 0.12;
+    g.scale(cs, cs);
+    drawCat(g, 0, 0, 'up', state.t, false);
+    g.restore();
+  } else {
+    if (!drewCat) drawCat(g, cat.x, cat.y + (state.hop > 0 ? -Math.sin((1 - state.hop / 0.34) * Math.PI) * 12 : 0), cat.dir, state.t, cat.moving);
+  }
+
+  // 挥爪的弧光
+  if (state.swing > 0 && !climbing){
+    var swP = 1 - state.swing / SWING_LEN;                 // 0 → 1
+    var fAng = cat.dir === 'right' ? 0 : (cat.dir === 'left' ? Math.PI : (cat.dir === 'down' ? Math.PI / 2 : -Math.PI / 2));
+    var arcR = 42 + swP * 34;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - swP) * 0.9;
+    g.strokeStyle = '#f8fdf6'; g.lineWidth = 8;
+    g.beginPath(); g.arc(cat.x, cat.y - 12, arcR, fAng - 0.95, fAng + 0.95); g.stroke();
+    g.globalAlpha = Math.max(0, 1 - swP) * 0.7;
+    g.strokeStyle = 'rgba(150,240,190,.95)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(cat.x, cat.y - 12, arcR + 9, fAng - 0.7, fAng + 0.7); g.stroke();
+    g.restore();
+  }
+
+  // 院子里的蝴蝶
+  if (m.floor === 'grass'){
+    for (var bi = 0; bi < butterflies.length; bi++){
+      var bf = butterflies[bi];
+      var fl = Math.sin(state.t * 14 + bi) * 0.6;
+      g.save(); g.translate(bf.x, bf.y);
+      g.fillStyle = ['#f7d06b', '#f2a0b5', '#fbf3e3'][bi % 3];
+      g.beginPath(); g.ellipse(-4, 0, 6, 3.4, fl, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(4, 0, 6, 3.4, -fl, 0, 7); g.fill();
+      g.fillStyle = '#5c4a32';
+      g.fillRect(-1, -5, 2, 10);
+      g.restore();
+    }
+    // 小鸟影子飞过
+    g.fillStyle = 'rgba(40,32,20,.16)';
+    for (var bj = 0; bj < birds.length; bj++){
+      var bd = birds[bj];
+      var wing = Math.sin(state.t * 9 + bj) * 6;
+      g.beginPath();
+      g.moveTo(bd.x, bd.y); g.lineTo(bd.x + 10, bd.y - wing);
+      g.lineTo(bd.x + 22, bd.y); g.lineTo(bd.x + 10, bd.y + wing * 0.6);
+      g.closePath(); g.fill();
+    }
+  }
+
+  // 气泡
+  for (var q = 0; q < bubbles.length; q++){
+    var bu = bubbles[q];
+    var a = bu.t < 0.2 ? bu.t / 0.2 : (bu.t > bu.life - 0.5 ? (bu.life - bu.t) / 0.5 : 1);
+    g.save();
+    g.globalAlpha = clamp(a, 0, 1);
+    g.font = 'bold 13px "Microsoft YaHei",sans-serif';
+    var tw2 = g.measureText(bu.txt).width;
+    var bw = tw2 + 22, bh = 28;
+    g.fillStyle = 'rgba(255,252,245,.97)';
+    rr(g, bu.x - bw / 2, bu.y - bh, bw, bh, 12); g.fill();
+    g.strokeStyle = 'rgba(200,165,120,.9)'; g.lineWidth = 1.5;
+    rr(g, bu.x - bw / 2, bu.y - bh, bw, bh, 12); g.stroke();
+    g.beginPath();
+    g.moveTo(bu.x - 5, bu.y - 1); g.lineTo(bu.x + 1, bu.y + 7); g.lineTo(bu.x + 6, bu.y - 1);
+    g.closePath();
+    g.fillStyle = 'rgba(255,252,245,.97)'; g.fill();
+    g.fillStyle = bu.color;
+    g.textAlign = 'center';
+    g.fillText(bu.txt, bu.x, bu.y - 9);
+    g.textAlign = 'left';
+    g.restore();
+  }
+
+  g.restore();
+
+  // 暗角
+  var vg = g.createRadialGradient(LW / 2, LH / 2, LH * 0.35, LW / 2, LH / 2, LH * 0.95);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(30,18,8,.34)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, LW, LH);
+
+  // 睡觉变暗
+  if (state.sleep > 0){
+    g.fillStyle = 'rgba(20,14,8,' + (0.35 * Math.sin(Math.min(1, state.sleep) * Math.PI)) + ')';
+    g.fillRect(0, 0, LW, LH);
+  }
+
+  // 转场
+  if (state.fading || state.fade < 1){
+    g.fillStyle = 'rgba(24,17,10,' + (1 - state.fade) + ')';
+    g.fillRect(0, 0, LW, LH);
+  }
+}
+
+// ============================================================
+// 13. 循环
+// ============================================================
+var last = performance.now();
+function loop(now){
+  var dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (state.started) update(dt);
+  else { state.t += dt; }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// 初始
+setBars(); setFound();
+elMname.textContent = maps[cur].name;
+cat.x = maps.house1.spawn.x; cat.y = maps.house1.spawn.y;
+cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps[cur].w - LW));
+cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps[cur].h - LH));
+
+// 开场前也让画面动起来（当背景）
+state.fade = 1;
+
+// 调试 / 直跳入口（不在界面上出现，方便玩家或测试直接去某个场景）
+window.__cat = {
+  jump: function(m2, x, y){
+    if (!maps[m2]) return 'no map';
+    cur = m2;
+    if (x == null || y == null){ cat.x = maps[m2].spawn.x; cat.y = maps[m2].spawn.y; }
+    else { cat.x = x; cat.y = y; }
+    cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps[cur].w - LW));
+    cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps[cur].h - LH));
+    setMapLabel();
+    state.fade = 1; state.fading = 0; state.fadeCb = null; state.started = true;
+    state.climb = 0; state.climbObj = null; state.climbTop = false; state.hop = 0; state.inBox = false;
+    document.getElementById('veil').classList.add('hide');
+    return cur;
+  },
+  act: function(){ interact(); setBars(); return this.info(); },
+  zombie: function(on){ if (on === false) endZombie(); else beginZombie(); return this.info(); },
+  horde: horde,
+  raid: function(on){ if (on === false) endRaid(); else beginRaid(); return this.info(); },
+  banditsY: banditsYard, banditsI: banditsIn,
+  swing: function(){ return catSwing(); },
+  granDown: function(){ downGrandma(); return state.grandmaDown; },
+  granUp: function(){ restoreGrandma(true); return state.grandmaDown; },
+  knock: function(){ return Math.round(state.zombieKnock * 10) / 10; },
+  knockNow: function(){ state.zombieKnock = 0; return state.doorCrack; },
+  crack: function(n){ state.doorCrack = Math.max(0, Math.min(CRACK_SEEDS.length, n | 0)); state.doorShake = 0.7; return state.doorCrack; },
+  breakdoor: function(){ state.doorCrack = CRACK_SEEDS.length; breakDoor(); return this.info(); },
+  inz: indoorZ,
+  maps: maps,
+  solidsOf: function(m2){ return (maps[m2] || maps[cur]).solids; },
+  info: function(){
+    return { map: cur, x: Math.round(cat.x), y: Math.round(cat.y),
+      found: Object.keys(state.found).length, tv: state.tvOn,
+      z: state.zombie, zcount: horde.length, crack: state.doorCrack,
+      broken: state.doorBroken, inz: indoorZ.length,
+      climb: Math.round(state.climb * 100) / 100, near: (nearestObject() || {}).name || '',
+      kills: state.kills, swing: Math.round(state.swing * 100) / 100,
+      gdown: state.grandmaDown, waveClear: state.waveClear,
+      live: liveCount(), raid: state.raid, bdown: state.banditDown,
+      byard: banditsYard.filter(function(z){ return !z.gone; }).length,
+      bin: banditsIn.filter(function(z){ return !z.gone; }).length,
+      blive: liveBandits() };
+  },
+  mute: function(on){ if (master) master.gain.value = on ? 0 : 0.34; return !!on; },
+  music: function(on){ if (on === undefined) return MUS.on; if (on !== MUS.on) musicToggle(); return MUS.on; },
+  mode: function(){ return MUS.mode + '/inten ' + Math.round(MUS.inten * 100) + '%'; },
+  tune: function(v){ if (master) master.gain.value = clamp(v, 0, 1); return master ? master.gain.value : 0; }
+};
+
+})();
+</script>
+</body>
+</html>
