@@ -5756,7 +5756,7 @@ var GLX = (function(){
   // ---------- 静态世界：顶点缓冲 ----------
   function buildWorld(m){
     if (worlds[m.name]) return worlds[m.name];
-    var arr = [], i, j, b, f, c, list;
+    var arr = [], i, j, b, f, c, list, floorN = 0;
     function quad(p0, p1, p2, p3, n, col, mat, uv){
       var tris = [p0, p1, p2, p0, p2, p3];
       for (var q = 0; q < 6; q++){
@@ -5776,6 +5776,7 @@ var GLX = (function(){
            [rr2[0] + rr2[2], rr2[1] + rr2[3], 0, rr2[0] + rr2[2], rr2[1] + rr2[3]],
            [rr2[0], rr2[1] + rr2[3], 0, rr2[0], rr2[1] + rr2[3]], [0, 0, 1], fc, fm);
     }
+    floorN = arr.length / 12;   // 地面顶点数：地面单独一趟画，避免同面 z-fighting
     // 天花板
     if (DBG.ceil && m.floor !== 'grass'){
       var cc = hex2('#5d4527');
@@ -5858,7 +5859,7 @@ var GLX = (function(){
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     layout(progS, 48);
     gl.bindVertexArray(null);
-    worlds[m.name] = { vao: vao, n: arr.length / 12, v0: [arr[0], arr[1], arr[2]], tv: tvb };
+    worlds[m.name] = { vao: vao, n: arr.length / 12, fn: floorN, v0: [arr[0], arr[1], arr[2]], tv: tvb };
     // 影子缓冲
     var shVBO = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, shVBO);
@@ -6213,7 +6214,14 @@ var GLX = (function(){
     gl.bindTexture(gl.TEXTURE_2D, whiteTex);
     gl.uniform1i(U.uTex, 1);
     gl.bindVertexArray(w.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, w.n);
+    // 地面先单独画一趟：关掉深度测试（靠缓冲里的先后顺序决定覆盖），
+    // 这样厨房瓷砖和木地板、人行道和草地这种同平面的块不会因为相机移动而闪。
+    if (w.fn){
+      gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+      gl.drawArrays(gl.TRIANGLES, 0, w.fn);
+      gl.depthMask(true); if (DBG.depth) gl.enable(gl.DEPTH_TEST);
+    }
+    gl.drawArrays(gl.TRIANGLES, w.fn || 0, w.n - (w.fn || 0));
 
     // 电视屏：开着就亮（自发光材质 12，小鱼在游）
     if (state.tvOn && w.tv){
@@ -6782,6 +6790,8 @@ window.__cat = {
 </script>
 </body>
 </html>
+
+
 
 
 
