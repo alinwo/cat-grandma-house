@@ -32,6 +32,17 @@
   .f1{background:linear-gradient(90deg,#f2a85a,#e8893c)}
   .f2{background:linear-gradient(90deg,#7fc7a5,#59a985)}
   .f3{background:linear-gradient(90deg,#a8a2e0,#8680cc)}
+  .f4{background:linear-gradient(90deg,#f08a76,#cf4636)}
+  #panel .hp{border-radius:12px;padding:5px 6px 3px;margin:0 0 7px;
+    background:linear-gradient(180deg,rgba(214,72,54,.1),rgba(214,72,54,0))}
+  #panel .hp .k span:first-child::before{content:"❤ "}
+  #panel.dmg{animation:panelDmg .34s}
+  @keyframes panelDmg{
+    0%,100%{box-shadow:0 8px 22px rgba(40,24,8,.28)}
+    40%{box-shadow:0 0 0 3px rgba(224,74,50,.65),0 8px 22px rgba(40,24,8,.3)}
+  }
+  #panel.low #b0{animation:lowpulse .9s infinite}
+  @keyframes lowpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
 
   #where{right:14px;top:14px;background:var(--card);border-radius:14px;padding:9px 14px;
     font-size:12.5px;box-shadow:0 8px 22px rgba(40,24,8,.24);border:1px solid rgba(180,140,90,.3);
@@ -154,6 +165,57 @@
     #panel{width:150px;padding:8px 10px 6px}
   }
 
+  /* ---------- 结束：血量清空 ---------- */
+  #over{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 40%,rgba(58,22,14,.72) 0%,rgba(14,8,5,.9) 78%);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  #over.show{display:flex;animation:overFade .5s ease both}
+  @keyframes overFade{from{opacity:0}to{opacity:1}}
+  #overrain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #overrain i{position:absolute;top:-40px;width:12px;height:12px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,rgba(255,214,170,.95),rgba(226,128,72,.55));
+    box-shadow:0 0 8px rgba(255,180,120,.5);animation:rainFall linear infinite}
+  @keyframes rainFall{
+    0%{transform:translateY(-30px) scale(.7);opacity:0}
+    12%{opacity:.85}
+    100%{transform:translateY(105vh) scale(1.05);opacity:0}
+  }
+  #overcard{position:relative;width:min(520px,88vw);padding:30px 32px 24px;border-radius:22px;text-align:center;
+    background:linear-gradient(180deg,#fdf6ea,#f3e5cd);border:1px solid rgba(214,120,96,.55);
+    box-shadow:0 28px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.6);
+    animation:overIn .62s cubic-bezier(.18,1.5,.45,1) both}
+  @keyframes overIn{0%{transform:scale(.72) translateY(18px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+  #overcard:after{content:"";position:absolute;inset:8px;border-radius:16px;border:1px dashed rgba(200,140,110,.45);pointer-events:none}
+  #overpaws{font-size:20px;letter-spacing:10px;color:#c99a6e;margin-bottom:4px}
+  #overpaws span{display:inline-block;animation:pawBob 1.4s ease-in-out infinite}
+  #overpaws span:nth-child(2){animation-delay:.18s}
+  #overpaws span:nth-child(3){animation-delay:.36s}
+  @keyframes pawBob{0%,100%{transform:translateY(0) rotate(-8deg);opacity:.75}
+    50%{transform:translateY(-7px) rotate(8deg);opacity:1}}
+  #overcard h1{margin:2px 0 6px;font-size:27px;letter-spacing:6px;color:#7d3a2c;
+    animation:ttlIn .9s ease both}
+  @keyframes ttlIn{0%{letter-spacing:16px;opacity:0}100%{letter-spacing:6px;opacity:1}}
+  #overcard h2{margin:0 0 14px;font-size:12px;letter-spacing:2px;color:#a9805f;font-weight:400}
+  #overstats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+  #overstats div{min-width:88px;background:rgba(255,255,255,.75);border:1px solid rgba(200,160,120,.45);
+    border-radius:12px;padding:7px 10px;font-size:11px;color:#8a6a4c;line-height:1.5}
+  #overstats b{display:block;font-size:17px;color:#5d3f22;letter-spacing:1px}
+  #overcard p{font-size:12.5px;line-height:1.8;color:#6c5238;margin:10px 0 0}
+  #again{margin-top:16px;border:0;cursor:pointer;font-family:inherit;font-size:15px;letter-spacing:2px;
+    color:#fff8ec;background:linear-gradient(180deg,#e89551,#d97a2c);border-radius:999px;
+    padding:11px 36px;box-shadow:0 8px 18px rgba(190,110,40,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+  #again:active{transform:translateY(2px) scale(.99)}
+  @media (max-height:440px){
+    #overcard{padding:16px 18px 12px;width:min(560px,94vw)}
+    #overcard h1{font-size:19px;letter-spacing:4px}
+    #overcard h2{font-size:10px;margin-bottom:8px}
+    #overpaws{display:none}
+    #overstats div{min-width:70px;padding:5px 8px;font-size:9.5px}
+    #overstats b{font-size:14px}
+    #overcard p{font-size:11px;margin-top:6px}
+    #again{margin-top:9px;padding:8px 26px;font-size:13px}
+  }
+
   /* ---------- 开场 / 结束 ---------- */
   #veil{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
     background:radial-gradient(120% 90% at 50% 30%,#3a2b1c 0%,#1d150e 70%);transition:opacity .5s}
@@ -190,6 +252,8 @@
 
 <div class="hud" id="panel">
   <div class="who"><i class="dot"></i><b id="pname">橘小满</b><span id="pmood">心情不错</span></div>
+  <div class="bar hp"><div class="k"><span>血量</span><span id="v0">100</span></div>
+    <div class="track"><div class="fill f4" id="b0" style="width:100%"></div></div></div>
   <div class="bar"><div class="k"><span>饱食</span><span id="v1">78</span></div>
     <div class="track"><div class="fill f1" id="b1" style="width:78%"></div></div></div>
   <div class="bar"><div class="k"><span>精力</span><span id="v2">82</span></div>
@@ -217,6 +281,24 @@
   </div>
 </div>
 <div id="rot">↻ 把手机横过来，画面更大</div>
+
+<div id="over">
+  <div id="overrain"></div>
+  <div id="overcard">
+    <div id="overpaws"><span>🐾</span><span>🐾</span><span>🐾</span></div>
+    <h1>此 局 结 束</h1>
+    <h2 id="overwhy">橘小满被围住了</h2>
+    <div id="overstats">
+      <div>撑了<b id="osT">0:00</b></div>
+      <div>打倒<b id="osK">0</b></div>
+      <div>打跑<b id="osB">0</b></div>
+      <div>发现<b id="osF">0</b></div>
+      <div>评级<b id="osR">C</b></div>
+    </div>
+    <p id="osTip">猫没有九条命，只有一条血。下次记得边打边跑，饿了就去猫碗吃两口回血。</p>
+    <button id="again">再 来 一 局</button>
+  </div>
+</div>
 
 <div id="veil">
   <div id="card">
@@ -856,6 +938,9 @@ function musicTick(){
 var state = {
   started: false,
   satiety: 78, energy: 82, mood: 70,
+  hp: 100, hpMax: 100, invuln: 0, hpFlash: 0, dmgT: 0, calmT: 0,
+  over: false, overT: 0, overCause: '', hits: [], beatT: 0,
+  runStart: 0, hpRegenT: 0,
   found: {},
   tvOn: false, fridgeOpen: 0, inBox: false,
   climb: 0, climbObj: null, climbTop: false, climbTick: 0, hop: 0,
@@ -1285,7 +1370,7 @@ function liveFoes(){
   return out;
 }
 function catSwing(){
-  if (!state.started || state.fading || state.climb > 0) return false;
+  if (!state.started || state.fading || state.climb > 0 || state.over) return false;
   if (state.swing > 0.18) return false;          // 出手冷却
   state.swing = SWING_LEN;
   sfxSwish();
@@ -1341,6 +1426,139 @@ function restoreGrandma(msg){
   if (!state.grandmaDown) return;
   state.grandmaDown = false;
   if (msg) toast('奶奶扶着椅背站起来了："猫娃儿，打得好。"', 3200);
+}
+
+// ============================================================
+// 3b. 血量：丧尸咬一口 −2，土匪打一下 −1；清空就这一局结束
+// ============================================================
+var elPanel = document.getElementById('panel');
+
+// 结束画面里飘落的暖色光点（纯 CSS，不依赖图片）
+(function(){
+  var box = document.getElementById('overrain');
+  if (!box) return;
+  for (var i = 0; i < 14; i++){
+    var d = document.createElement('i');
+    d.style.left = (Math.random() * 100).toFixed(1) + '%';
+    d.style.animationDuration = (3.4 + Math.random() * 3).toFixed(2) + 's';
+    d.style.animationDelay = (Math.random() * 3).toFixed(2) + 's';
+    box.appendChild(d);
+  }
+})();
+
+function hpNow(){ return Math.round(state.hp); }
+
+// 掉血：自带无敌帧，避免被一群敌人一帧掏空
+function damageCat(n, cause){
+  if (!state.started || state.over || state.fading) return false;
+  if (state.invuln > 0) return false;
+  state.hp = Math.max(0, state.hp - n);
+  state.invuln = n >= 2 ? 1.05 : 0.8;
+  state.hpFlash = 0.5;
+  state.calmT = 0;
+  state.shake = Math.max(state.shake, n >= 2 ? 0.55 : 0.3);
+  sfxHurt();
+  sfxHiss();
+  say(n >= 2 ? '呜！' : '哎哟');
+  state.hits.push({ x: cat.x + rnd(-8, 8), y: cat.y - 46, txt: '−' + n, t: 0, life: 1.1, bad: true });
+  elPanel.classList.remove('dmg');
+  void elPanel.offsetWidth;          // 让动画重置
+  elPanel.classList.add('dmg');
+  elPanel.classList.toggle('low', state.hp <= 30);
+  setBars();
+  if (state.hp <= 0){ gameOver(cause || '被围住了'); return true; }
+  if (state.hp <= 30 && state.hp + n > 30){
+    toast('血只剩 ' + hpNow() + ' 了！去猫碗喝口奶、或者上二楼猫窝趴一会儿能回血。', 3800);
+  }
+  return true;
+}
+
+// 回血（吃东西 / 睡觉）
+function healCat(n){
+  if (state.over || !state.started) return 0;
+  var before = state.hp;
+  state.hp = Math.min(state.hpMax, state.hp + n);
+  var got = Math.round(state.hp - before);
+  if (got > 0){
+    state.hits.push({ x: cat.x, y: cat.y - 46, txt: '+' + got, t: 0, life: 1.1, heal: true });
+    elPanel.classList.toggle('low', state.hp <= 30);
+    setBars();
+  }
+  return got;
+}
+
+function mmss(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var mm = Math.floor(sec / 60), ss = sec % 60;
+  return mm + ':' + (ss < 10 ? '0' : '') + ss;
+}
+
+function gameOver(cause){
+  if (state.over) return;
+  state.over = true;
+  state.overT = 0;
+  state.overCause = cause;
+  keys = {};
+  touchAxis.x = 0; touchAxis.y = 0;
+  state.climb = 0; state.climbObj = null; state.climbTop = false;
+  state.invuln = 0; state.hpFlash = 1; state.shake = 0.8;
+  state.mood = 0;
+  elPanel.classList.add('low');
+  sfxScare(); sfxGranDown();
+  tension(0.12);
+  musicMode('crisis');
+  var oT = document.getElementById('osT'), oK = document.getElementById('osK');
+  var oB = document.getElementById('osB'), oF = document.getElementById('osF');
+  oT.textContent = mmss(state.t - state.runStart);
+  oK.textContent = state.kills;
+  oB.textContent = state.banditDown;
+  oF.textContent = setFound();
+  // 评级：打得凶、撑得久就高
+  var score = state.kills * 4 + state.banditDown * 3 + (state.t - state.runStart) * 0.6;
+  document.getElementById('osR').textContent =
+    score >= 110 ? 'S' : (score >= 65 ? 'A' : (score >= 25 ? 'B' : 'C'));
+  bubbles.length = 0;
+  document.getElementById('overwhy').textContent = '橘小满' + cause;
+  var didTxt = '';
+  if (state.kills) didTxt += '打倒了 ' + state.kills + ' 只丧尸';
+  if (state.banditDown) didTxt += (didTxt ? '、' : '') + '打跑了 ' + state.banditDown + ' 个土匪';
+  document.getElementById('osTip').textContent = didTxt
+    ? didTxt + '，已经够凶了。下次边打边跑，血少了就去猫碗喝奶、上猫窝趴一会儿。'
+    : '猫没有九条命，只有一条血。先学会跑，再学会咬——饿了就吃，伤了就睡。';
+  document.getElementById('over').classList.add('show');
+}
+
+// 再来一局：清干净所有敌人和状态，回到一楼客厅
+function restartRun(){
+  state.over = false; state.overT = 0;
+  state.hp = state.hpMax; state.invuln = 0; state.hpFlash = 0; state.calmT = 0;
+  state.beatT = 0;
+  state.hits.length = 0;
+  bubbles.length = 0;
+  state.satiety = 78; state.energy = 82; state.mood = 70;
+  state.zombie = false; state.raid = false;
+  state.zombieKnock = 0; state.zombieScare = 0;
+  state.doorCrack = 0; state.doorShake = 0; state.doorBroken = false; state.doorBreakFx = 0;
+  state.brokenToastAt = -99; state.waveClear = false; state.raidClear = false;
+  state.kills = 0; state.banditDown = 0; state.grandmaDown = false;
+  horde.length = 0; indoorZ.length = 0; banditsYard.length = 0; banditsIn.length = 0;
+  state.climb = 0; state.climbObj = null; state.climbTop = false;
+  state.hop = 0; state.inBox = false; state.tvOn = false; state.swing = 0;
+  elZ.classList.remove('on'); elZ.innerHTML = '<i>🧟</i>生化危机<small>点击触发</small>';
+  elT.classList.remove('on'); elT.innerHTML = '<i>🪓</i>土匪<small>点击触发</small>';
+  elPanel.classList.remove('low');
+  cur = 'house1';
+  cat.x = maps.house1.spawn.x; cat.y = maps.house1.spawn.y; cat.dir = 'down';
+  cat.moving = false;
+  cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps.house1.w - LW));
+  cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps.house1.h - LH));
+  state.fade = 1; state.fading = 0; state.fadeCb = null;
+  state.runStart = state.t;
+  document.getElementById('over').classList.remove('show');
+  setMapLabel(); setBars(); setFound();
+  tension(0); musicMode('calm');
+  sfxDing(); sfxRelief(); sfxMeow(1.05);
+  toast('重新开始：橘小满抖了抖毛，站了起来。', 2600);
 }
 
 // ============================================================
@@ -1466,6 +1684,8 @@ function say(txt, color){
   bubbles.push({ x: cat.x, y: by, txt: txt, t: 0, life: 2.4, color: color || '#3a2d1e' });
 }
 function setBars(){
+  document.getElementById('b0').style.width = (state.hp / state.hpMax * 100) + '%';
+  document.getElementById('v0').textContent = hpNow();
   document.getElementById('b1').style.width = state.satiety + '%';
   document.getElementById('b2').style.width = state.energy + '%';
   document.getElementById('b3').style.width = state.mood + '%';
@@ -1473,7 +1693,9 @@ function setBars(){
   document.getElementById('v2').textContent = Math.round(state.energy);
   document.getElementById('v3').textContent = Math.round(state.mood);
   var md = '心情不错';
-  if (state.mood > 82) md = '尾巴翘上天';
+  if (state.over) md = '累瘫了';
+  else if (state.hp <= 20) md = '血快没了';
+  else if (state.mood > 82) md = '尾巴翘上天';
   else if (state.mood < 35) md = '有点无聊';
   else if (state.satiety < 30) md = '饿了';
   document.getElementById('pmood').textContent = md;
@@ -1637,6 +1859,7 @@ var ACTS = {
     state.fridgeOpen = 1.2;
     sfxFridge();
     state.satiety = Math.min(100, state.satiety + 20);
+    healCat(12);
     say('有鱼！');
     toast('冰箱门一开冷气扑脸，第二层放着一条小鱼。奶奶说那是给我留的。', 3400);
   },
@@ -1651,8 +1874,9 @@ var ACTS = {
   bowl: function(o){
     state.satiety = Math.min(100, state.satiety + 26);
     state.mood = Math.min(100, state.mood + 8);
+    healCat(16);
     say('咕嘟咕嘟');
-    toast('碗里有温牛奶，喝到胡子都湿了。饱了。');
+    toast('碗里有温牛奶，喝到胡子都湿了。饱了，血也回来了。');
   },
   stairsUp: function(o){
     sfxStep();
@@ -1676,6 +1900,7 @@ var ACTS = {
     setTimeout(function(){
       state.energy = 100;
       state.mood = Math.min(100, state.mood + 6);
+      healCat(20);
       setBars();
     }, 2600);
   },
@@ -1690,6 +1915,7 @@ var ACTS = {
   catbed: function(o){
     state.energy = Math.min(100, state.energy + 10);
     state.mood = Math.min(100, state.mood + 7);
+    healCat(10);
     say('这个窝归我');
     sfxPurr();
     toast('这是我的专属小窝，垫子上全是我自己的味道。');
@@ -1855,6 +2081,7 @@ var ACT_SFX = {
 };
 
 function interact(){
+  if (state.over) return;
   if (state.climb > 0){ endClimb(); return; }
   var o = nearestObject();
   if (!o){ sfxMeow(rnd(0.95, 1.1)); say('喵。'); return; }
@@ -1981,8 +2208,14 @@ document.getElementById('start').addEventListener('click', function(){
   musicMode('calm');
   document.getElementById('veil').classList.add('hide');
   state.started = true;
+  state.runStart = state.t;
   sfxMeow(1.05);
   setTimeout(function(){ toast(isTouch ? '用左下摇杆走两步，靠近东西点「互动」。' : '先用 WASD 走两步，靠近东西按 E。', 4200); }, 700);
+});
+document.getElementById('again').addEventListener('click', function(){
+  audioInit();
+  sfxClick();
+  restartRun();
 });
 
 // —— 生化危机 / 重置 ——
@@ -2056,6 +2289,41 @@ elT.addEventListener('click', function(){
 function update(dt){
   state.t += dt;
   audioUpdate(dt);
+
+  // 掉血浮字
+  for (var hi = state.hits.length - 1; hi >= 0; hi--){
+    state.hits[hi].t += dt;
+    if (state.hits[hi].t > state.hits[hi].life) state.hits.splice(hi, 1);
+  }
+  if (state.hpFlash > 0) state.hpFlash = Math.max(0, state.hpFlash - dt * 1.5);
+
+  // 这一局结束了：敌人、猫都停住，只走结算
+  if (state.over){
+    state.overT += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.7);
+    if (toastTimer > 0){
+      toastTimer -= dt;
+      if (toastTimer <= 0) elToast.classList.remove('on');
+    }
+    return;
+  }
+
+  // 无敌帧 / 脱战慢慢回血 / 低血心跳
+  if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
+  state.calmT += dt;
+  if (state.calmT > 5 && state.hp < state.hpMax){
+    state.hp = Math.min(state.hpMax, state.hp + dt * 0.9);
+    state.hpRegenT -= dt;
+    if (state.hpRegenT <= 0){ state.hpRegenT = 1; setBars(); }
+  }
+  if (state.hp <= 30){
+    state.beatT = (state.beatT || 0) - dt;
+    if (state.beatT <= 0){
+      state.beatT = 1.05;
+      tone(56, 0.4, 'sine', 0.03, 40);
+      tone(52, 0.3, 'sine', 0.022, 38, 0.3);
+    }
+  }
 
   // 淡入淡出
   if (state.fading){
@@ -2289,8 +2557,10 @@ function update(dt){
         sfxScare(); sfxHiss(); say('喵！！');
         state.mood = clamp(state.mood - 4, 0, 100);
         state.energy = clamp(state.energy - 2, 0, 100);
-        toast('它扑到面前了！快跑——按 Shift 冲刺，或者开门进屋。', 3000);
+        toast(isTouch ? '它扑到面前了！推满摇杆快跑，或者开门进屋。' : '它扑到面前了！快跑——按 Shift 冲刺，或者开门进屋。', 3000);
       }
+      // 近身就是一口：−2 血
+      if (!inHouse && Math.hypot(z.x - cat.x, z.y - cat.y) < 42) damageCat(2, '被丧尸围住了');
     }
     // 丧尸之间互相挤开，别叠成一坨
     for (var za = 0; za < horde.length; za++){
@@ -2352,6 +2622,8 @@ function update(dt){
         iz.x += (iz.x - cat.x) * 0.08;
         iz.y += (iz.y - cat.y) * 0.08;
       }
+      // 在屋里被贴身：−2 血
+      if (cur === 'house1' && dCatIn < 42) damageCat(2, '被丧尸围住了');
     }
     for (var ia = 0; ia < indoorZ.length; ia++){
       for (var ib = ia + 1; ib < indoorZ.length; ib++){
@@ -2454,14 +2726,21 @@ function update(dt){
       continue;
     }
     var byx = 648, byy = 206;
-    zStep(bY, byx, byy, bY.sp, dt, maps.yard, 13);
-    if (Math.abs(byx - bY.x) > 3) bY.face = byx > bY.x ? 1 : -1;
+    // 猫就在身边：先停下来给一棍，别一路小跑过去
+    if (Math.hypot(bY.x - cat.x, bY.y - cat.y) < 56){
+      if (Math.abs(cat.x - bY.x) > 3) bY.face = cat.x > bY.x ? 1 : -1;
+    } else {
+      zStep(bY, byx, byy, bY.sp, dt, maps.yard, 13);
+      if (Math.abs(byx - bY.x) > 3) bY.face = byx > bY.x ? 1 : -1;
+    }
     bY.base = bY.y + 30;
     bY.shoutT -= dt;
     if (bY.shoutT <= 0){
       bY.shoutT = rnd(2.2, 5.5);
       if (Math.random() < 0.6) sfxShout();
     }
+    // 顺手给你一棍：−1 血
+    if (Math.hypot(bY.x - cat.x, bY.y - cat.y) < 46) damageCat(1, '被土匪打倒了');
   }
   // 屋内土匪：冲奶奶（奶奶倒了就在门厅待着，不追猫，随你打不打）
   for (var bi4 = 0; bi4 < banditsIn.length; bi4++){
@@ -2472,7 +2751,10 @@ function update(dt){
     var bpx = bI.x, bpy = bI.y;
     var bt = state.grandmaDown ? [RAID_IN_POS.x, RAID_IN_POS.y] : [GRAN_X, GRAN_Y];
     var bn = hNext(bI, bt[0], bt[1]);
-    if (Math.hypot(bn[0] - bI.x, bn[1] - bI.y) > 16){
+    if (Math.hypot(bI.x - cat.x, bI.y - cat.y) < 56){
+      // 猫挡在跟前：先冲猫来一下
+      if (Math.abs(cat.x - bI.x) > 3) bI.face = cat.x > bI.x ? 1 : -1;
+    } else if (Math.hypot(bn[0] - bI.x, bn[1] - bI.y) > 16){
       zStep(bI, bn[0], bn[1], bI.sp, dt, maps.house1, 13);
       if (Math.abs(bn[0] - bI.x) > 3) bI.face = bn[0] > bI.x ? 1 : -1;
     }
@@ -2485,6 +2767,8 @@ function update(dt){
       sfxStick();
       state.shake = 0.6;
     }
+    // 屋里的土匪也不客气：−1 血
+    if (Math.hypot(bI.x - cat.x, bI.y - cat.y) < 46) damageCat(1, '被土匪打倒了');
   }
   for (var ia4 = 0; ia4 < banditsIn.length; ia4++){
     for (var ib4 = ia4 + 1; ib4 < banditsIn.length; ib4++){
@@ -4245,10 +4529,14 @@ function draw(){
 
   var climbing = state.climb > 0;
   var drewCat = false;
+  // 无敌帧：猫一闪一闪，看得见
+  var catBlink = state.invuln > 0 ? (Math.floor(state.t * 14) % 2 ? 0.35 : 1) : 1;
   for (var k = 0; k < items.length; k++){
     var o = items[k];
     if (!climbing && !drewCat && (o.base || 0) > cat.y + 10){
+      g.globalAlpha = catBlink;
       drawCat(g, cat.x, cat.y, cat.dir, state.t, cat.moving);
+      g.globalAlpha = 1;
       drewCat = true;
     }
     drawObject(g, o, state.t);
@@ -4264,10 +4552,48 @@ function draw(){
     g.translate(co.x + co.w / 2 + swayX, cy);
     var cs = 1 - state.climb * 0.12;
     g.scale(cs, cs);
+    g.globalAlpha = catBlink;
     drawCat(g, 0, 0, 'up', state.t, false);
+    g.globalAlpha = 1;
     g.restore();
   } else {
-    if (!drewCat) drawCat(g, cat.x, cat.y + (state.hop > 0 ? -Math.sin((1 - state.hop / 0.34) * Math.PI) * 12 : 0), cat.dir, state.t, cat.moving);
+    if (!drewCat){
+      g.globalAlpha = catBlink;
+      drawCat(g, cat.x, cat.y + (state.hop > 0 ? -Math.sin((1 - state.hop / 0.34) * Math.PI) * 12 : 0), cat.dir, state.t, cat.moving);
+      g.globalAlpha = 1;
+    }
+  }
+
+  // 一局结束时：猫头顶转圈的小星星
+  if (state.over){
+    for (var sti = 0; sti < 3; sti++){
+      var stAng = state.t * 2.8 + sti * 2.094;
+      var stx = cat.x + Math.cos(stAng) * 22;
+      var sty = cat.y - 54 + Math.sin(stAng) * 8;
+      g.save();
+      g.globalAlpha = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(state.t * 5 + sti));
+      g.fillStyle = '#ffd76a';
+      g.font = 'bold 15px "Microsoft YaHei",sans-serif';
+      g.textAlign = 'center';
+      g.fillText('✦', stx, sty);
+      g.restore();
+    }
+  }
+
+  // 掉血 / 回血浮字
+  for (var hj = 0; hj < state.hits.length; hj++){
+    var hf2 = state.hits[hj];
+    var hp2 = hf2.t / hf2.life;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - hp2 * hp2);
+    g.font = 'bold ' + (hf2.bad ? 18 : 16) + 'px "Microsoft YaHei",sans-serif';
+    g.textAlign = 'center';
+    g.lineWidth = 3.2;
+    g.strokeStyle = 'rgba(255,250,240,.95)';
+    g.strokeText(hf2.txt, hf2.x, hf2.y - hp2 * 36);
+    g.fillStyle = hf2.bad ? '#e3412c' : '#2b9a60';
+    g.fillText(hf2.txt, hf2.x, hf2.y - hp2 * 36);
+    g.restore();
   }
 
   // 挥爪的弧光
@@ -4342,6 +4668,25 @@ function draw(){
   vg.addColorStop(1, 'rgba(30,18,8,.34)');
   g.fillStyle = vg;
   g.fillRect(0, 0, LW, LH);
+
+  // 受伤红闪 + 残血红边
+  var redA = state.hpFlash * 0.6;
+  if (!state.over && state.hp <= 30){
+    redA = Math.max(redA, (0.32 + 0.16 * Math.sin(state.t * 4.2)) * (1 - state.hp / 34));
+  }
+  if (redA > 0.01){
+    var rg = g.createRadialGradient(LW / 2, LH / 2, LH * 0.26, LW / 2, LH / 2, LH * 0.8);
+    rg.addColorStop(0, 'rgba(160,24,12,0)');
+    rg.addColorStop(1, 'rgba(178,26,14,' + Math.min(0.9, redA) + ')');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, LW, LH);
+  }
+
+  // 一局结束：整幅画面压暗发红
+  if (state.over){
+    g.fillStyle = 'rgba(72,10,6,' + Math.min(0.42, 0.1 + state.overT * 0.06) + ')';
+    g.fillRect(0, 0, LW, LH);
+  }
 
   // 睡觉变暗
   if (state.sleep > 0){
@@ -4421,9 +4766,13 @@ window.__cat = {
       live: liveCount(), raid: state.raid, bdown: state.banditDown,
       byard: banditsYard.filter(function(z){ return !z.gone; }).length,
       bin: banditsIn.filter(function(z){ return !z.gone; }).length,
-      blive: liveBandits() };
+      blive: liveBandits(), hp: hpNow(), over: state.over };
   },
   mute: function(on){ if (master) master.gain.value = on ? 0 : 0.34; return !!on; },
+  hp: function(){ return { hp: hpNow(), over: state.over, invuln: Math.round(state.invuln * 100) / 100 }; },
+  hurt: function(n, cause){ state.invuln = 0; return damageCat(n || 1, cause || '被围住了'); },
+  heal: function(n){ return healCat(n || 10); },
+  again: function(){ restartRun(); return this.hp(); },
   music: function(on){ if (on === undefined) return MUS.on; if (on !== MUS.on) musicToggle(); return MUS.on; },
   mode: function(){ return MUS.mode + '/inten ' + Math.round(MUS.inten * 100) + '%'; },
   tune: function(v){ if (master) master.gain.value = clamp(v, 0, 1); return master ? master.gain.value : 0; }
