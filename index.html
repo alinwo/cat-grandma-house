@@ -1584,8 +1584,39 @@ function restartRun(){
 // 4b. 土匪：一伙人从院门冲进来打奶奶（大黄疯咬，猫想打可以按 A）
 // ============================================================
 var banditsYard = [], banditsIn = [];
-var BANDIT_N = 9, BANDIT_HP = 2, dogBiteCd = 0;
+var BANDIT_N = 9, BANDIT_HP = 2, dogBiteCd = 0, dogBarkCd = 0, dogFoeZ = null;
 var RAID_IN_POS = { x: 116, y: 452 };
+
+// 院子里离得最近的丧尸（只在人家这一侧，狗不跑到街上）
+function nearestZombieInYard(x, y){
+  var out = null, bd = 1e9, i;
+  for (i = 0; i < horde.length; i++){
+    var z = horde[i];
+    if (z.gone || z.down) continue;
+    if (z.y > 858 || z.y < 176) continue;
+    var d = Math.hypot(z.x - x, z.y + 26 - y);
+    if (d < bd){ bd = d; out = z; }
+  }
+  return (out && bd < 300) ? out : null;
+}
+
+// 狗咬丧尸：掉一格血、被撞退、闪白
+function dogBiteZombie(z, dx0, dy0){
+  if (!z || z.gone || z.down) return;
+  z.hp -= 1;
+  z.hurt = 0.34;
+  sfxHurt();
+  var kx = z.x - dx0, ky = z.y - dy0, kd = Math.hypot(kx, ky) || 1;
+  var nx = z.x + kx / kd * 20, ny = z.y + ky / kd * 20;
+  if (!zHit(nx, ny, 13, maps.yard)) { z.x = nx; z.y = ny; }
+  if (z.hp <= 0){
+    z.down = true; z.downT = 0; z.knockT = 0;
+    state.kills++;
+    setMapLabel();
+    sfxZdown();
+    if (state.kills % 5 === 0) toast('大黄咬倒了第 ' + state.kills + ' 只！', 2000);
+  }
+}
 
 function newBandit(x, y){
   return { bd: 1, kind: 'bandit', x: x, y: y, face: -1, hp: BANDIT_HP, hpMax: BANDIT_HP,
@@ -2499,27 +2530,39 @@ function update(dt){
   }
   while (peds.length < 11) peds.push(newPed(Math.random() < 0.5 ? -1 : 1));
 
-  // 大黄：平时在院子里随意溜达；土匪一来就疯了一样扑上去咬
+  // 大黄：平时在院子里随意溜达；土匪、丧尸一来就疯了一样扑上去咬
   if (dogObj && cur === 'yard'){
     if (dogBiteCd > 0) dogBiteCd -= dt;
+    if (dogBarkCd > 0) dogBarkCd -= dt;
     var dcx0 = dogObj.x + dogObj.w / 2, dcy0 = dogObj.y + dogObj.h / 2;
     var dogFoe = state.raid ? nearestBandit(dcx0, dcy0) : null;
-    if (dogFoe){
-      var fdx = dogFoe.x - dcx0, fdy = dogFoe.y + 18 - dcy0;
+    var dogZ = state.zombie ? nearestZombieInYard(dcx0, dcy0) : null;
+    if (dogZ && (!dogFoe || Math.hypot(dogZ.x - dcx0, dogZ.y + 26 - dcy0) <
+        Math.hypot(dogFoe.x - dcx0, dogFoe.y + 18 - dcy0))){ dogFoe = null; dogFoeZ = dogZ; }
+    else if (!dogFoe) dogFoeZ = null;
+    dogObj.fx = (dogFoe || dogFoeZ) ? { type: 'wag' } : null;
+    if (dogFoe || dogFoeZ){
+      var tgt = dogFoe || dogFoeZ;
+      var ty2 = dogFoe ? tgt.y + 18 : tgt.y + 26;
+      var fdx = tgt.x - dcx0, fdy = ty2 - dcy0;
       var fd = Math.hypot(fdx, fdy) || 1;
       dogObj.moving = fd > 30;
       if (Math.abs(fdx) > 8) dogObj.face = fdx > 0 ? 1 : -1;
       if (fd < 76){                                  // 咬住不放
         if (dogBiteCd <= 0){
-          dogBiteCd = 0.5;
+          dogBiteCd = dogFoe ? 0.5 : 1.5;
           sfxBark(Math.random() < 0.5);
-          sfxStick();
-          banditHit(dogFoe, dcx0, dcy0, true);
+          if (dogFoe){
+            sfxStick();
+            banditHit(dogFoe, dcx0, dcy0, true);
+          } else {
+            dogBiteZombie(tgt, dcx0, dcy0);
+          }
           state.shake = Math.max(state.shake, 0.1);
         }
       } else {
-        var fxx = dogObj.x + fdx / fd * 172 * dt;
-        var fyy = dogObj.y + fdy / fd * 172 * dt;
+        var fxx = dogObj.x + fdx / fd * (dogFoe ? 172 : 128) * dt;
+        var fyy = dogObj.y + fdy / fd * (dogFoe ? 172 : 128) * dt;
         if (dogFree(fxx, fyy, dogObj)){ dogObj.x = fxx; dogObj.y = fyy; dogObj.base = dogObj.y + dogObj.h + 6; }
       }
     } else if (dogMove.wait > 0){
@@ -3158,8 +3201,9 @@ function drawFloor(){
     rr(g, 548, 850, 30, 9, 4); g.fill();
     rr(g, 778, 850, 30, 9, 4); g.fill();
 
-    // ---- 街上走路的行人 ----
-    for (var pdi = 0; pdi < peds.length; pdi++) drawPed(g, peds[pdi], state.t);
+    // ---- 街上走路的行人（一打起仗来就都躲回家了）----
+    if (!state.zombie && !state.raid)
+      for (var pdi = 0; pdi < peds.length; pdi++) drawPed(g, peds[pdi], state.t);
   }
 }
 
@@ -5259,7 +5303,7 @@ var GLX = (function(){
     'uniform vec3 uLampPos; uniform vec3 uLampCol; uniform float uLampOn;',
     'uniform sampler2D uShadow; uniform sampler2D uTex; uniform float uUseTex; uniform float uShadowOn;',
     'uniform float uFogDen; uniform vec3 uFogCol; uniform vec3 uCamPos;',
-    'uniform float uDbg;',
+    'uniform float uDbg; uniform float uTime;',
     'out vec4 oCol;',
     'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
@@ -5313,6 +5357,23 @@ var GLX = (function(){
     '  return s / 9.0;',
     '}',
     'void main(){',
+    '  if (vMat > 11.4){                                  // 亮着的电视屏：自发光 + 小鱼在游',
+    '    float band = 0.80 + 0.20 * sin(vUV.y * 13.0 + uTime * 1.2);',
+    '    vec3 base = vec3(0.13, 0.44, 0.60) * band;',
+    '    float fish = 0.0;',
+    '    for (int k = 0; k < 3; k++){',
+    '      float row = 0.34 + float(k) * 0.24 + sin(uTime * 0.7 + float(k) * 1.7) * 0.03;',
+    '      float px = fract(vUV.x - uTime * (0.085 + 0.03 * float(k)) + float(k) * 0.33);',
+    '      float qx = (px - 0.46) * 2.85;',
+    '      float qy = (vUV.y - row) * 2.85;',
+    '      float body = smoothstep(1.0, 0.84, length(vec2(qx / 0.30, qy / 0.115)));',
+    '      float tail = smoothstep(1.0, 0.84, length(vec2((qx - 0.33) / 0.095, qy / 0.08)));',
+    '      fish = max(fish, max(body, tail * 0.78));',
+    '    }',
+    '    base = mix(base, vec3(0.94, 0.70, 0.22), fish);',
+    '    float edge = smoothstep(0.0, 0.06, vUV.x) * smoothstep(0.0, 0.06, 1.0 - vUV.x);',
+    '    oCol = vec4(base * 1.02 * mix(0.55, 1.0, edge), 1.0); return;',
+    '  }',
     '  if (vMat > 10.4){ oCol = vec4(0.05, 0.038, 0.025, 0.36); return; }',
     '  vec4 tx = texture(uTex, vUV);',
     '  vec3 alb;',
@@ -5335,6 +5396,7 @@ var GLX = (function(){
     '  col += uSunCol * sp * (vMat > 0.5 && vMat < 2.5 ? 1.0 : 0.35);',
     '  float fg = 1.0 - exp(-pow(vDep * uFogDen, 2.0));',
     '  col = mix(col, uFogCol, clamp(fg, 0.0, 0.7));',
+    '  if (uUseTex > 0.5) col = col * 0.58 + alb * 0.20;   // 人物贴图别被户外强光洗白',
     '  oCol = vec4(col, 1.0);',
     '}'].join('\n');
 
@@ -5576,12 +5638,14 @@ var GLX = (function(){
     // 墙 + 家具：都当长方体，六个面
     var boxes = data.boxes;
     var shadowArr = [];
+    var tvb = null;
     for (i = 0; i < boxes.length; i++){
       b = boxes[i];
       var col = hex2(b.col), mat = 0;
       if (b.det === 'wall') mat = 6;
       else if (m.floor === 'grass' && (b.z1 >= 170)) mat = 7;
       var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1, z0 = b.z0, z1 = b.z1;
+      if (b.det === 'tv') tvb = { x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1 };
       quad([x0, y0, z0, x0, z0], [x1, y0, z0, x1, z0], [x1, y0, z1, x1, z1], [x0, y0, z1, x0, z1], [0, -1, 0], col, mat);
       quad([x1, y1, z0, x1, z0], [x0, y1, z0, x0, z0], [x0, y1, z1, x0, z1], [x1, y1, z1, x1, z1], [0, 1, 0], col, mat);
       quad([x1, y0, z0, y0, z0], [x1, y1, z0, y1, z0], [x1, y1, z1, y1, z1], [x1, y0, z1, y0, z1], [1, 0, 0], col, mat);
@@ -5614,7 +5678,7 @@ var GLX = (function(){
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     layout(progS, 48);
     gl.bindVertexArray(null);
-    worlds[m.name] = { vao: vao, n: arr.length / 12, v0: [arr[0], arr[1], arr[2]] };
+    worlds[m.name] = { vao: vao, n: arr.length / 12, v0: [arr[0], arr[1], arr[2]], tv: tvb };
     // 影子缓冲
     var shVBO = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, shVBO);
@@ -5652,17 +5716,19 @@ var GLX = (function(){
     if (c && c.w) { w = c.w; up = c.up; dn = c.dn; cx = o.x; }
     else if (c)   { w = (o.w || 60) + 70; up = (o.h || 60) + (c.extraUp || 60); dn = c.dn; cx = o.x; }
     else          { w = (o.w || 60) + 70; up = (o.h || 60) + 120; dn = 24; cx = o.x; }
+    // 大黄是横着画的（头在左、屁股和尾巴在右），窗口要按“身体中心”开，不然尾巴和后半身被裁掉
+    if (k === 'dog'){ w = (o.w || 96) + 96; up = (o.h || 70) + 66; dn = 46; cx = o.x + (o.w || 96) / 2; }
     var gy;
     if (k === 'zombie' || k === 'bandit') gy = o.y + 26;
     else gy = o.y + (o.h || 0) + 4;
     var half = w / 2;
-    return { x0: cx - half, gy: gy, w: w, h: up, dn: dn };
+    return { x0: cx - half, gy: gy, w: w, h: up, dn: dn, cx: cx };
   }
 
   function makeSprite(o){
     var r = capRect(o);
     var cw = Math.max(8, Math.round(r.w)), ch = Math.max(8, Math.round(r.h + r.dn));
-    var sc = Math.min(1, 512 / Math.max(cw, ch));
+    var sc = Math.min(3, 480 / Math.max(cw, ch));
     tmpCv.width = Math.round(cw * sc); tmpCv.height = Math.round(ch * sc);
     tmpCtx.setTransform(1, 0, 0, 1, 0, 0);
     tmpCtx.clearRect(0, 0, tmpCv.width, tmpCv.height);
@@ -5699,7 +5765,8 @@ var GLX = (function(){
       tex: t, cw: tmpCv.width, ch: tmpCv.height, sc: sc,
       u0: bx0 / tmpCv.width, u1: (bx1 + 1) / tmpCv.width,
       v0: 1 - (by0 + 1) / tmpCv.height, v1: 1 - by1 / tmpCv.height,
-      wx0: r.x0 + bx0 / sc, wx1: r.x0 + (bx1 + 1) / sc,
+      // 相对角色锚点（脚下中心）的左右偏移，这样会动的单位每帧都能画到自己身上
+      rel0: bx0 / sc - r.w / 2, rel1: (bx1 + 1) / sc - r.w / 2,
       z1: r.h - by0 / sc, z0: r.h - (by1 + 1) / sc, gy: r.gy
     };
   }
@@ -5798,7 +5865,8 @@ var GLX = (function(){
       if (fwd < 10) continue;
       s = sprite(o, list[i].dyn);
       if (!s) continue;
-      out.push({ o: o, s: s, d: fwd });
+      var gy0 = (o.kind === 'zombie' || o.kind === 'bandit') ? o.y + 26 : o.y + (o.h || 0) + 4;
+      out.push({ o: o, s: s, d: fwd, ax: o.x, gy: gy0 });
     }
     return out;
   }
@@ -5825,6 +5893,15 @@ var GLX = (function(){
 
     var w = worlds[m.name];
     var bills = collect(m);
+    if (DBG.bills){
+      var sdb = '';
+      for (var dbi = 0; dbi < bills.length; dbi++){
+        var bs2 = bills[dbi].s;
+        sdb += bills[dbi].o.kind + '@' + Math.round(bills[dbi].ax) + ',' + Math.round(bills[dbi].gy) + ' w' +
+          Math.round(bs2.rel1 - bs2.rel0) + ' z' + Math.round(bs2.z0) + '-' + Math.round(bs2.z1) + ' d' + Math.round(bills[dbi].d) + ' | ';
+      }
+      DBG.billN = bills.length; DBG.billStr = sdb;
+    }
 
     // 1) 阴影（真实阴影贴图；DBG.shadow=0 时整段跳过）
     if (DBG.shadow){
@@ -5859,7 +5936,7 @@ var GLX = (function(){
       var rX = -ly / ll, rY = lx / ll;
       for (var bi = 0; bi < bills.length; bi++){
         var bs = bills[bi].s;
-        var bx = (bs.wx0 + bs.wx1) / 2, by = bs.gy, half = (bs.wx1 - bs.wx0) / 2;
+        var bx = bills[bi].ax + (bs.rel0 + bs.rel1) / 2, by = bills[bi].gy, half = (bs.rel1 - bs.rel0) / 2;
         var q = [[bx - rX * half, by - rY * half, bs.z1, bs.u0, bs.v1], [bx + rX * half, by + rY * half, bs.z1, bs.u1, bs.v1],
                  [bx + rX * half, by + rY * half, bs.z0, bs.u1, bs.v0], [bx - rX * half, by - rY * half, bs.z0, bs.u0, bs.v0]];
         var tri = [q[0], q[1], q[2], q[0], q[2], q[3]];
@@ -5908,6 +5985,7 @@ var GLX = (function(){
     gl.useProgram(progS.p);
     var U = progS.u;
     gl.uniform1f(U.uDbg, DBG.flat);
+    if (U.uTime) gl.uniform1f(U.uTime, state.t);
     gl.uniformMatrix4fv(U.uProj, false, buildProj());
     gl.uniform3f(U.uCam, cam3.x, cam3.y, cam3.z);
     gl.uniform2f(U.uCS, cam3.cs, cam3.sn);
@@ -5940,6 +6018,30 @@ var GLX = (function(){
     gl.bindVertexArray(w.vao);
     gl.drawArrays(gl.TRIANGLES, 0, w.n);
 
+    // 电视屏：开着就亮（自发光材质 12，小鱼在游）
+    if (state.tvOn && w.tv){
+      var tvq = w.tv;
+      var sx0 = tvq.x0 + 12, sx1 = tvq.x1 - 12;
+      var sz0 = tvq.z0 + (tvq.z1 - tvq.z0) * 0.18, sz1 = tvq.z1 - 8;
+      var tvArr = [];
+      // 两个长面都贴（谁站哪边都能看见亮屏，被箱体自己挡掉的那面看不见）
+      var tvFaces = [tvq.y0 - 0.4, tvq.y1 + 0.4], fi;
+      for (fi = 0; fi < 2; fi++){
+        var yF = tvFaces[fi];
+        tvArr.push(sx0, yF, sz0, 0, 0, 1, 1, 1, 1, 12, 0, 0,
+                   sx1, yF, sz0, 0, 0, 1, 1, 1, 1, 12, 1, 0,
+                   sx1, yF, sz1, 0, 0, 1, 1, 1, 1, 12, 1, 1,
+                   sx0, yF, sz0, 0, 0, 1, 1, 1, 1, 12, 0, 0,
+                   sx1, yF, sz1, 0, 0, 1, 1, 1, 1, 12, 1, 1,
+                   sx0, yF, sz1, 0, 0, 1, 1, 1, 1, 12, 0, 1);
+      }
+      gl.bindVertexArray(dynVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tvArr), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, 12);
+      gl.bindVertexArray(null);
+    }
+
     // 2b) 地面影子（半透明，不写深度）
     if (w.sh && w.sh.n){
       gl.enable(gl.BLEND);
@@ -5955,8 +6057,8 @@ var GLX = (function(){
     if (bills.length){
       var cs2 = [], i2;
       for (i2 = 0; i2 < bills.length; i2++){
-        var sb = bills[i2], sw = (sb.s.wx1 - sb.s.wx0) * 0.34, sh2 = sw * 0.5;
-        var sx2 = (sb.s.wx0 + sb.s.wx1) / 2, sy2 = sb.s.gy + 2;
+        var sb = bills[i2], sw = (sb.s.rel1 - sb.s.rel0) * 0.34, sh2 = sw * 0.5;
+        var sx2 = sb.ax + (sb.s.rel0 + sb.s.rel1) / 2, sy2 = sb.gy + 2;
         cs2.push(sx2 - sw, sy2 - sh2, 1.4, 0, 0, 1, 1, 1, 1, 11, 0, 0,
                  sx2 + sw, sy2 - sh2, 1.4, 0, 0, 1, 1, 1, 1, 11, 0, 0,
                  sx2 + sw, sy2 + sh2, 1.4, 0, 0, 1, 1, 1, 1, 11, 0, 0,
@@ -5980,8 +6082,8 @@ var GLX = (function(){
       billVerts.length = 0;
       for (var q2 = 0; q2 < bills.length; q2++){
         var b2 = bills[q2];
-        pushBill(b2.s, (b2.s.wx0 + b2.s.wx1) / 2, b2.s.gy, b2.s.z0, b2.s.z1,
-          (b2.s.wx1 - b2.s.wx0) / 2, cam3.cs, cam3.sn);
+        pushBill(b2.s, b2.ax + (b2.s.rel0 + b2.s.rel1) / 2, b2.gy, b2.s.z0, b2.s.z1,
+          (b2.s.rel1 - b2.s.rel0) / 2, cam3.cs, cam3.sn);
       }
       gl.bindVertexArray(dynVAO);
       gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
@@ -6022,6 +6124,15 @@ var GLX = (function(){
     gl.bindTexture(gl.TEXTURE_2D, texBlB);
     gl.uniform2f(progBl.u.uDir, 0, 1.0 / bH);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // 再来一轮（半径更大），把 1/4 分辨率的方块糊成柔和的光晕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, blB);
+    gl.bindTexture(gl.TEXTURE_2D, texBlA);
+    gl.uniform2f(progBl.u.uDir, 2.6 / bW, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, blA);
+    gl.bindTexture(gl.TEXTURE_2D, texBlB);
+    gl.uniform2f(progBl.u.uDir, 0, 2.6 / bH);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // 5) 合成到屏幕
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -6061,6 +6172,7 @@ var GLX = (function(){
   function reset(){ worlds = {}; spr = {}; sprDyn = {}; }
 
   return { frame: frame, use: use, reset: reset, dbg: DBG, get ok(){ return ok; },
+    tvbox: function(){ var wv = worlds[maps[cur].name]; return wv ? wv.tv : 'nov'; },
     sun: function(){ return sunInfo; } };
 })();
 
@@ -6068,7 +6180,7 @@ var GLX = (function(){
 function v3overlay(g){
   var m = maps[cur], i, o;
   v3pawfx(g);
-  if (m.floor === 'grass' && typeof peds !== 'undefined'){
+  if (m.floor === 'grass' && typeof peds !== 'undefined' && !state.zombie && !state.raid){
     var walls = v3build(m).walls;
     for (i = 0; i < peds.length; i++){
       var pd = peds[i], pp = v3p(pd.x, pd.y + 16, 0);
@@ -6455,8 +6567,10 @@ window.__cat = {
       blive: liveBandits(), hp: hpNow(), over: state.over,
       v3: state.v3, yaw: Math.round(state.yaw * 100) / 100 };
   },
-  mute: function(on){ if (master) master.gain.value = on ? 0 : 0.34; return !!on; },
-  hp: function(){ return { hp: hpNow(), over: state.over, invuln: Math.round(state.invuln * 100) / 100 }; },
+  gldbg: function(o){ for (var k in o) GLX.dbg[k] = o[k]; GLX.reset(); return GLX.dbg; },
+  bills: function(){ GLX.dbg.bills = 1; return GLX.dbg.billN + ' :: ' + GLX.dbg.billStr; },
+  tvbox: function(){ try { return JSON.stringify(GLX.tvbox()); } catch(e){ return 'ERR ' + e.message; } },
+  mute: function(on){ if (master) master.gain.value = on ? 0 : 0.34; return !!on; },  hp: function(){ return { hp: hpNow(), over: state.over, invuln: Math.round(state.invuln * 100) / 100 }; },
   hurt: function(n, cause){ state.invuln = 0; return damageCat(n || 1, cause || '被围住了'); },
   heal: function(n){ return healCat(n || 10); },
   again: function(){ restartRun(); return this.hp(); },
