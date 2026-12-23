@@ -115,6 +115,14 @@
     text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:.9}
   #keys kbd{background:rgba(255,248,235,.9);color:#3a2d1e;border-radius:5px;padding:0 5px;font-family:inherit}
 
+  /* 视角切换：第一人称 ⇄ 俯视 */
+  #vbtn{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;cursor:pointer;
+    font-family:inherit;font-size:12px;letter-spacing:1px;color:#ffe9c8;
+    background:rgba(56,38,22,.74);border:1.5px solid rgba(255,214,160,.45);border-radius:999px;
+    padding:7px 15px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+  #vbtn:active{transform:translateX(-50%) scale(.95)}
+  body.touchmode #vbtn{bottom:auto;top:8px;left:50%;font-size:11px;padding:6px 12px}
+
   /* ---------- 触屏操控（手机） ---------- */
   body.touchmode{-webkit-user-select:none;overscroll-behavior:none}
   body.touchmode #keys{display:none}
@@ -267,9 +275,10 @@
 <div class="hud" id="toast"></div>
 <button id="zbtn"><i>🧟</i>生化危机<small>点击触发</small></button>
 <button id="tbtn"><i>🪓</i>土匪<small>点击触发</small></button>
+<button id="vbtn">视角：第一人称</button>
 <div class="hud" id="keys">
-  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动 · <kbd>Shift</kbd> 小跑</div>
-  <div><kbd>E</kbd> 互动 · <kbd>A</kbd> 挥爪打丧尸/土匪 · <kbd>空格</kbd> 喵 · <kbd>M</kbd> 音乐</div>
+  <div><kbd>W</kbd><kbd>S</kbd> 前后走 · <kbd>←</kbd><kbd>→</kbd> 转向 · <kbd>Shift</kbd> 小跑</div>
+  <div><kbd>E</kbd> 互动 · <kbd>A</kbd> 挥爪 · <kbd>空格</kbd> 喵 · <kbd>M</kbd> 音乐 · <kbd>V</kbd> 切视角</div>
 </div>
 
 <!-- 手机触屏控件：左下摇杆走路，右下四颗按钮 -->
@@ -306,12 +315,13 @@
     <h2>奶 奶 的 家</h2>
     <p>我是一只橘猫，叫橘小满。<br>今天奶奶在客厅织毛衣，我想把整栋房子都逛一遍——<br>楼上、楼下，还有门外那个有看门狗的院子。</p>
     <div class="kbdline">
-      <span><b>WASD</b> 走路</span>
+      <span><b>W / S</b> 前后走</span>
+      <span><b>← / →</b> 转视线</span>
       <span><b>E</b> 闻一闻 / 按一按</span>
       <span><b>A</b> 挥爪</span>
-      <span><b>空格</b> 喵</span>
+      <span><b>V</b> 切视角</span>
     </div>
-    <div id="tline">手机：左下摇杆走路，右下「互动」「爪」；按住「互动」爬猫爬架</div>
+    <div id="tline">手机：左下摇杆——上推前进、左右转向，按住画面也能转视线；右下「互动」「爪」；按住「互动」爬猫爬架</div>
     <button id="start">开 始 探 险</button>
   </div>
 </div>
@@ -948,7 +958,9 @@ var state = {
   doorCrack: 0, doorShake: 0, doorBroken: false, doorBreakFx: 0, brokenToastAt: -99,
   swing: 0, kills: 0, grandmaDown: false, waveClear: false,
   raid: false, banditDown: 0, raidClear: false,
-  t: 0, lastStep: 0, atNeighbor: false
+  t: 0, lastStep: 0, atNeighbor: false,
+  // 三维第一人称（默认开）：yaw 是猫朝哪儿看，eyeH 是猫眼睛的高度
+  v3: true, yaw: Math.PI / 2, eyeH: 44
 };
 var FOUND_TOTAL = 0;
 
@@ -1353,6 +1365,7 @@ function hNext(z, tx, ty){
 // ---- 猫的爪子：按 A 挥爪，打前方的丧尸 ----
 var SWING_LEN = 0.36, SWING_RANGE = 92, GRAN_X = 528, GRAN_Y = 398;
 function catDirVec(){
+  if (state.v3) return [Math.cos(state.yaw), Math.sin(state.yaw)];
   if (cat.dir === 'up') return [0, -1];
   if (cat.dir === 'down') return [0, 1];
   if (cat.dir === 'left') return [-1, 0];
@@ -1550,6 +1563,7 @@ function restartRun(){
   // 醒在二楼床边（不是一楼客厅）：刚才那些都是梦里的事
   cur = 'house2';
   cat.x = 560; cat.y = 318; cat.dir = 'down';     // 床边地板上
+  state.yaw = -0.3;                               // 睁眼朝屋里看：床在左，屋子在前
   cat.moving = false;
   cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps.house2.w - LW));
   cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps.house2.h - LH));
@@ -1750,6 +1764,7 @@ function changeMap(to, spawn){
     cur = to;
     var sp = spawn || maps[to].spawn;
     cat.x = sp.x; cat.y = sp.y; cat.dir = sp.dir || 'down';
+    state.yaw = yawOf(cat.dir);
     // 落点被家具或墙占住时，往外找最近的空地，避免卡住
     if (blocked(cat.x, cat.y, 14)){
       var foundSpot = false;
@@ -2111,9 +2126,34 @@ window.addEventListener('keydown', function(e){
     toast(on ? '背景音乐：开' : '背景音乐：关');
   }
   if (k === ' '){ if (state.started){ if (Math.random() < 0.45) sfxTrill(); else sfxMeow(rnd(0.9, 1.15)); say('喵～'); state.mood = Math.min(100, state.mood + 1); } }
+  if (k === 'v' && !e.repeat && state.started){ toggleView(); }
 });
 window.addEventListener('keyup', function(e){ keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', function(){ keys = {}; });
+
+// —— 视角切换：第一人称（猫的眼睛）⇄ 俯视 2D ——
+var elV = document.getElementById('vbtn');
+function toggleView(){
+  state.v3 = !state.v3;
+  sfxClick();
+  if (elV) elV.textContent = state.v3 ? '视角：第一人称' : '视角：俯视 2D';
+  toast(state.v3 ? '第一人称：用猫的眼睛看屋子。W/S 前后走，←/→ 转向。'
+                 : '切回俯视 2D：WASD 走路。', 2600);
+}
+if (elV) elV.addEventListener('click', function(e){ e.preventDefault(); audioInit(); toggleView(); });
+
+// 按住画面左右拖，也能转视线（手机上尤其顺手）
+(function(){
+  var dragX = null;
+  cv.addEventListener('pointerdown', function(e){ if (state.v3 && state.started) dragX = e.clientX; });
+  window.addEventListener('pointermove', function(e){
+    if (dragX == null) return;
+    state.yaw += (e.clientX - dragX) * 0.0055;
+    dragX = e.clientX;
+  });
+  window.addEventListener('pointerup', function(){ dragX = null; });
+  window.addEventListener('pointercancel', function(){ dragX = null; });
+})();
 
 // ============================================================
 // 7b. 手机触屏操控：左摇杆走路 + 右下四颗按钮
@@ -2212,7 +2252,7 @@ document.getElementById('start').addEventListener('click', function(){
   state.started = true;
   state.runStart = state.t;
   sfxMeow(1.05);
-  setTimeout(function(){ toast(isTouch ? '用左下摇杆走两步，靠近东西点「互动」。' : '先用 WASD 走两步，靠近东西按 E。', 4200); }, 700);
+  setTimeout(function(){ toast(isTouch ? '左下摇杆：上推前进、左右转向；靠近东西点「互动」。' : 'W/S 前后走，←/→ 转视线，靠近东西按 E。', 4200); }, 700);
 });
 document.getElementById('again').addEventListener('click', function(){
   audioInit();
@@ -2356,6 +2396,29 @@ function update(dt){
   // 移动（键盘 + 手机摇杆）
   var sp = (keys['shift'] ? 236 : 146);
   var dx = 0, dy = 0;
+  if (state.v3){
+    // 第一人称：W/S 前后走，←/→ 或摇杆左右转向（A 永远留给爪子）
+    var turn = 0, fwd = 0;
+    if (keys['w'] || keys['arrowup']) fwd += 1;
+    if (keys['s'] || keys['arrowdown']) fwd -= 1;
+    if (keys['arrowleft']) turn -= 1;
+    if (keys['arrowright']) turn += 1;
+    if (touchAxis.x) turn += touchAxis.x * 1.1;
+    if (touchAxis.y) fwd -= touchAxis.y * 1.1;
+    if (Math.hypot(touchAxis.x, touchAxis.y) > 0.86) sp = 236;
+    if (turn) state.yaw += turn * 2.7 * dt;
+    fwd = clamp(fwd, -1, 1);
+    cat.moving = Math.abs(fwd) > 0.06 && state.started && !(state.climb > 0);
+    if (cat.moving && !state.inBox){
+      var mvx = Math.cos(state.yaw) * fwd, mvy = Math.sin(state.yaw) * fwd;
+      var nx3 = cat.x + mvx * sp * dt, ny3 = cat.y + mvy * sp * dt;
+      if (!blocked(nx3, cat.y, 14)) cat.x = nx3;
+      if (!blocked(cat.x, ny3, 14)) cat.y = ny3;
+      cat.anim += dt * (sp > 200 ? 15 : 10);
+      if (state.t - state.lastStep > (sp > 200 ? 0.22 : 0.34)){ state.lastStep = state.t; sfxStep(); }
+    }
+    cat.dir = yawDir(state.yaw);
+  } else {
   if (keys['arrowleft'] || (keys['a'] && !state.zombie)) dx -= 1;
   if (keys['d'] || keys['arrowright']) dx += 1;
   if (keys['w'] || keys['arrowup']) dy -= 1;
@@ -2376,6 +2439,7 @@ function update(dt){
     if (!blocked(cat.x, ny, 14)) cat.y = ny;
     cat.anim += dt * (sp > 200 ? 15 : 10);
     if (state.t - state.lastStep > (sp > 200 ? 0.22 : 0.34)){ state.lastStep = state.t; sfxStep(); }
+  }
   }
 
   // 相机
@@ -4492,6 +4556,618 @@ function drawCat(g, x, y, dir, t, moving){
 }
 
 // ============================================================
+// 12b. 三维第一人称：用猫的眼睛看这个家（俯视 2D 的透视版）
+// ============================================================
+var V3 = { f: 560, horizon: 302, eye: 60, near: 7, wallH: 152, cache: {} };
+var cam3 = { x: 0, y: 0, z: 44, cs: 1, sn: 0 };
+
+// 这些物件本身就是“立着的画”，直接当广告牌贴进三维场景（含门的裂缝、飘着的被单）
+var BILL_KINDS = { grandma: 1, zombie: 1, bandit: 1, dog: 1, ncat: 1, nuncle: 1, nkid: 1,
+  bigtree: 1, door: 1, window: 1, laundry: 1, bamboo: 1, flowers: 1, stone: 1 };
+var BILL_LIFT = { window: 56 };
+var WALLBOUND = { door: 1, window: 1, laundry: 1, bamboo: 1, flowers: 1, stone: 1, bigtree: 1 };  // 贴着墙/地面，不做遮挡判断
+var FLAT_COL = { rug: '#a9713f', mat: '#8a6a4a', slipper: '#b06a8a', paper: '#efe6d2',
+  books: '#6b8a9a', ball: '#e0a040', lamp: '#f2d07a', path: '#c9a676', yardmat: '#8a6a4a' };
+
+function yawOf(d){
+  return d === 'right' ? 0 : (d === 'left' ? Math.PI : (d === 'down' ? Math.PI / 2 : -Math.PI / 2));
+}
+function yawDir(a){                       // 反过来：给 2D 俯视留一个 cat.dir
+  var q = (a % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  if (q < Math.PI * 0.25 || q > Math.PI * 1.75) return 'right';
+  if (q < Math.PI * 0.75) return 'down';
+  if (q < Math.PI * 1.25) return 'left';
+  return 'up';
+}
+
+var v3colCache = {};
+function v3shade(col, f){
+  if (col.charAt(0) !== '#') return col;
+  var key = col + '|' + Math.round(f * 16);
+  var hit = v3colCache[key];
+  if (hit) return hit;
+  var r = parseInt(col.substr(1, 2), 16), gg = parseInt(col.substr(3, 2), 16), b = parseInt(col.substr(5, 2), 16);
+  if (f >= 1){
+    var t2 = Math.min(0.4, (f - 1) * 0.85);
+    r += (255 - r) * t2; gg += (255 - gg) * t2; b += (255 - b) * t2;
+  } else { r *= f; gg *= f; b *= f; }
+  var out = 'rgb(' + Math.round(r) + ',' + Math.round(gg) + ',' + Math.round(b) + ')';
+  v3colCache[key] = out;
+  return out;
+}
+function v3fog(d){
+  return 1 - Math.min(0.26, Math.max(0, (d - 240) / 2100));
+}
+
+// 世界点 → 屏幕点；返回 [sx, sy, k, 前方距离]
+function v3p(x, y, z){
+  var rx = x - cam3.x, ry = y - cam3.y;
+  var f = rx * cam3.cs + ry * cam3.sn;
+  if (f < V3.near) return null;
+  var r = -rx * cam3.sn + ry * cam3.cs;
+  var k = V3.f / f;
+  return [LW * 0.5 + r * k, V3.horizon + (cam3.z - z) * k, k, f];
+}
+function v3depth(x, y){
+  return (x - cam3.x) * cam3.cs + (y - cam3.y) * cam3.sn;
+}
+function v3depthBox(b){
+  var d = 1e9;
+  if (cam3.x > b.x1) d = Math.min(d, cam3.x - b.x1);
+  if (cam3.x < b.x0) d = Math.min(d, b.x0 - cam3.x);
+  if (cam3.y > b.y1) d = Math.min(d, cam3.y - b.y1);
+  if (cam3.y < b.y0) d = Math.min(d, b.y0 - cam3.y);
+  if (d === 1e9) d = v3depth((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+  return d;
+}
+
+// 把一个三维多边形（贴着近平面裁剪后）画到屏幕上
+function v3poly(g, pts, fill, alpha, stroke, lw){
+  var c = cam3.cs, s = cam3.sn, near = V3.near, i, p, a, b, tt, rx, ry;
+  var cam = [];
+  for (i = 0; i < pts.length; i++){
+    p = pts[i];
+    rx = p[0] - cam3.x; ry = p[1] - cam3.y;
+    cam.push([rx * c + ry * s, -rx * s + ry * c, p[2]]);
+  }
+  var cl = [], n = cam.length;
+  for (i = 0; i < n; i++){
+    a = cam[i]; b = cam[(i + 1) % n];
+    var ain = a[0] >= near, bin = b[0] >= near;
+    if (ain) cl.push(a);
+    if (ain !== bin){
+      tt = (near - a[0]) / (b[0] - a[0]);
+      cl.push([near, a[1] + (b[1] - a[1]) * tt, a[2] + (b[2] - a[2]) * tt]);
+    }
+  }
+  if (cl.length < 3) return;
+  g.beginPath();
+  for (i = 0; i < cl.length; i++){
+    var k = V3.f / cl[i][0];
+    var sx = LW * 0.5 + cl[i][1] * k;
+    var sy = V3.horizon + (cam3.z - cl[i][2]) * k;
+    if (i) g.lineTo(sx, sy); else g.moveTo(sx, sy);
+  }
+  g.closePath();
+  if (alpha != null && alpha < 1) g.globalAlpha = alpha;
+  if (fill){ g.fillStyle = fill; g.fill(); }
+  if (stroke){ g.strokeStyle = stroke; g.lineWidth = lw || 1.2; g.stroke(); }
+  if (alpha != null && alpha < 1) g.globalAlpha = 1;
+}
+
+// ---------- 地面 ----------
+function v3floors(m){
+  if (m.floor === 'wood' || m.floor === 'wood2'){
+    var list = [[0, 0, m.w, m.h, m.floor === 'wood' ? '#cf9a5e' : '#d3a366']];
+    if (m === maps.house1) list.push([786, 26, 428, 534, '#e7e3d8']);
+    return list;
+  }
+  return [[0, 0, m.w, m.h, '#93c56c'],
+    [0, 900, m.w, 62, '#d9d1be'],
+    [0, 960, m.w, 12, '#c3baa5'],
+    [0, 972, m.w, 118, '#5f5e5b'],
+    [0, 1090, m.w, 30, '#d9d1be'],
+    [0, 1120, m.w, 132, '#cfc6b1'],
+    [612, 1258, 160, 152, '#c8bfa7'],
+    [0, 1418, m.w, 142, '#e8dcc6']];
+}
+
+// ---------- 家具的“方块拆解” ----------
+function v3spec(o){
+  var x = o.x, y = o.y, w = o.w, h = o.h, out = [], i;
+  function B(a, b, c, d, z0, z1, col, det, al){
+    out.push({ x0: x + a, y0: y + b, x1: x + c, y1: y + d, z0: z0, z1: z1,
+      col: col, det: det || null, a: al == null ? 1 : al });
+  }
+  switch (o.kind){
+    case 'sofa':
+      B(0, 26, w, h, 0, 36, '#7fa892');
+      B(0, 0, w, 28, 36, 70, '#8fb3a1');
+      B(0, 26, 22, h, 36, 56, '#739a86');
+      B(w - 22, 26, w, h, 36, 56, '#739a86');
+      for (i = 0; i < 3; i++) B(24 + i * (w - 48) / 3, 30, 24 + (i + 1) * (w - 48) / 3 - 6, h - 8, 36, 40, '#9dc4b0');
+      break;
+    case 'table':
+      B(6, 8, 20, 22, 0, 30, '#8f6238'); B(w - 20, 8, w - 6, 22, 0, 30, '#8f6238');
+      B(6, h - 22, 20, h - 8, 0, 30, '#8f6238'); B(w - 20, h - 22, w - 6, h - 8, 0, 30, '#8f6238');
+      B(0, 0, w, h, 30, 38, '#b98450');
+      break;
+    case 'tvset':
+      B(0, 0, w, h, 0, 40, '#6f5236');
+      B(20, 10, w - 20, h - 8, 40, 118, '#2b3236', 'tv');
+      break;
+    case 'fish':
+      B(12, 8, w - 12, h - 8, 0, 44, '#8a6a48');
+      B(8, 10, w - 8, h - 10, 44, 52, '#6f5236');                                 // 缸沿
+      B(8, 12, w - 8, h - 12, 52, 110, '#8fd2dd', 'fish', 0.62);                  // 水
+      break;
+    case 'cattree':
+      B(18, 18, w - 18, h - 18, 0, 10, '#c1a074');
+      B(w / 2 - 9, h / 2 - 9, w / 2 + 9, h / 2 + 9, 0, 128, '#b9925f');
+      B(4, 28, 42, h - 14, 48, 56, '#a37f4f');
+      B(w - 44, 32, w - 4, h - 8, 84, 92, '#a37f4f');
+      B(6, 4, w - 6, 32, 120, 128, '#a37f4f');
+      break;
+    case 'box':
+      B(0, 0, w, h, 0, 58, '#c9a063');
+      B(-4, -4, w + 4, 18, 58, 64, '#d8b27a');
+      break;
+    case 'yarn':
+      B(4, 4, w - 4, h - 4, 0, 16, '#e07f4a');
+      break;
+    case 'rockingchair':
+      B(6, 2, 16, h - 2, 4, 12, '#8f6238'); B(w - 16, 2, w - 6, h - 2, 4, 12, '#8f6238');   // 摇板
+      B(8, 8, 20, 20, 12, 28, '#a5764a'); B(w - 20, 8, w - 8, 20, 12, 28, '#a5764a');         // 前腿
+      B(8, h - 22, 20, h - 10, 12, 28, '#a5764a'); B(w - 20, h - 22, w - 8, h - 10, 12, 28, '#a5764a');
+      B(0, 10, w, h - 6, 26, 34, '#b08050');                                                // 坐面
+      B(0, 0, w, 18, 34, 96, '#96703f');                                                    // 靠背
+      B(4, 6, 20, h - 6, 34, 44, '#a5764a'); B(w - 20, 6, w - 4, h - 6, 34, 44, '#a5764a');   // 扶手
+      break;
+    case 'fridge':
+      B(0, 0, w, h, 0, 132, '#eef2f2');
+      B(w - 12, 40, w - 6, 60, 70, 96, '#c9d3d6');
+      break;
+    case 'stove':
+      B(0, 0, w, h, 0, 58, '#cdd3d5');
+      B(14, 14, 58, 46, 58, 61, '#5a6165');
+      B(w - 58, 14, w - 14, 46, 58, 61, '#5a6165');
+      break;
+    case 'dtable':
+      B(8, 8, 22, 22, 0, 40, '#9a6a3e'); B(w - 22, 8, w - 8, 22, 0, 40, '#9a6a3e');
+      B(8, h - 22, 22, h - 8, 0, 40, '#9a6a3e'); B(w - 22, h - 22, w - 8, h - 8, 0, 40, '#9a6a3e');
+      B(0, 0, w, h, 40, 48, '#c7a878');
+      break;
+    case 'bowl':
+      B(4, 2, w - 4, h - 2, 0, 15, '#d8734f', 'bowl');
+      break;
+    case 'stairsUp':
+      for (i = 0; i < 7; i++) B(2, h * i / 7, w - 2, h * (i + 1) / 7, 0, 14 + i * 15, i % 2 ? '#b3895c' : '#c8a175');
+      break;
+    case 'stairsDown':
+      for (i = 0; i < 6; i++) B(2, h * i / 6, w - 2, h * (i + 1) / 6, 0, Math.max(2, 14 - i * 2), i % 2 ? '#b3895c' : '#c8a175');
+      break;
+    case 'shoe':
+      B(0, 0, w, h, 0, 58, '#8a6440');
+      break;
+    case 'foodbag':
+      B(0, 0, w, h, 0, 54, '#e8804a');
+      break;
+    case 'bed':
+      B(0, 0, w, h, 0, 26, '#a87f52');
+      B(-6, 0, w + 6, 14, 0, 108, '#b3895c');                    // 床头板
+      B(6, 6, w - 6, h - 6, 26, 48, '#f7f1e6');                  // 床垫
+      B(14, 20, 128, 76, 48, 64, '#ffffff');                     // 枕头
+      B(w * 0.32, 54, w - 12, h - 10, 48, 56, '#e9b878');        // 被子
+      B(w * 0.32, 54, w - 12, 64, 48, 58, '#f2c98f');            // 被角
+      break;
+    case 'desk':
+      B(8, 8, 24, 24, 0, 46, '#9a6a3e'); B(w - 24, 8, w - 8, 24, 0, 46, '#9a6a3e');
+      B(8, h - 24, 24, h - 8, 0, 46, '#9a6a3e'); B(w - 24, h - 24, w - 8, h - 8, 0, 46, '#9a6a3e');
+      B(0, 0, w, h, 46, 54, '#c7a878');
+      break;
+    case 'shelf':
+      B(0, 0, w, h, 0, 168, '#8a6440');
+      break;
+    case 'catbed':
+      B(0, 0, w, h, 0, 24, '#d9b9a0');
+      B(10, 10, w - 10, h - 10, 24, 32, '#e8cfbb');
+      break;
+    case 'doghouse':
+      B(0, 0, w, h, 0, 92, '#9a6d47');
+      B(-10, -10, w + 10, h + 10, 92, 116, '#7d5637');
+      break;
+    case 'vat':
+      B(0, 0, w, h, 0, 84, '#7d8b93');
+      B(6, 6, w - 6, h - 6, 84, 86, '#5f7f8a');
+      break;
+    case 'mailbox':
+      B(w / 2 - 5, 6, w / 2 + 5, h - 6, 0, 66, '#6b5a44');
+      B(0, 8, w, h - 4, 66, 102, '#3f5f8a');
+      break;
+    case 'bike':
+      B(4, h - 16, w - 4, h - 4, 0, 30, '#4a4e54');
+      B(10, 18, w - 10, h - 12, 30, 66, '#5a6a76');
+      break;
+    case 'pots':
+      B(0, 0, w, h, 0, 46, '#b06a45');
+      B(-4, -4, w + 4, h + 4, 46, 52, '#8f5136');
+      break;
+    default:
+      B(2, 2, w - 2, h - 2, 0, 46, '#8a7a66');
+      break;
+  }
+  return out;
+}
+
+// ---------- 每张地图的静态三维构件（缓存一次） ----------
+function v3build(m){
+  var hit = V3.cache[m.name];
+  if (hit) return hit;
+  var data = { boxes: [], decals: [], walls: [] }, i, w2, o;
+  var grass = m.floor === 'grass';
+  for (i = 0; i < m.walls.length; i++){
+    w2 = m.walls[i];
+    if (!grass && w2.w < 4) continue;
+    if (grass && w2.w <= 60 && w2.h >= 120) continue;   // 院子的树干交给 bigtree 那张画
+    var hh = grass ? (w2.h >= 120 ? 178 : 96) : V3.wallH;
+    var wcol = grass ? (w2.h >= 120 ? '#f5ebda' : '#c39a70') : '#ab8760';
+    data.boxes.push({ x0: w2.x, y0: w2.y, x1: w2.x + w2.w, y1: w2.y + w2.h, z0: 0, z1: hh,
+      col: wcol, det: grass ? null : 'wall', a: 1 });
+    data.walls.push({ x0: w2.x, y0: w2.y, x1: w2.x + w2.w, y1: w2.y + w2.h, z1: hh });
+  }
+  if (!grass){                                          // 天花板上吊一盏灯：抬头有东西看，屋里才不空
+    var lx = m.w / 2, ly = m.h / 2;
+    data.boxes.push({ x0: lx - 3, y0: ly - 3, x1: lx + 3, y1: ly + 3, z0: 128, z1: V3.wallH, col: '#6d5637', det: null, a: 1 });
+    data.boxes.push({ x0: lx - 20, y0: ly - 20, x1: lx + 20, y1: ly + 20, z0: 116, z1: 128, col: '#f0dfb4', det: 'lamp', a: 1 });
+  }
+  for (i = 0; i < m.objects.length; i++){
+    o = m.objects[i];
+    if (BILL_KINDS[o.kind]) continue;
+    if (o.flat || FLAT_COL[o.kind]){
+      data.decals.push({ x: o.x, y: o.y, w: o.w, h: o.h, col: FLAT_COL[o.kind] || '#9d8a6a' });
+      continue;
+    }
+    var bs = v3spec(o);
+    for (var j = 0; j < bs.length; j++) data.boxes.push(bs[j]);
+  }
+  V3.cache[m.name] = data;
+  return data;
+}
+
+function v3sideQuad(b, side, inset, z0, z1, push){
+  var x0 = b.x0 + inset, x1 = b.x1 - inset, y0 = b.y0 + inset, y1 = b.y1 - inset;
+  if (side === 'x1') return [[b.x1 + push, y0, z0], [b.x1 + push, y1, z0], [b.x1 + push, y1, z1], [b.x1 + push, y0, z1]];
+  if (side === 'x0') return [[b.x0 - push, y1, z0], [b.x0 - push, y0, z0], [b.x0 - push, y0, z1], [b.x0 - push, y1, z1]];
+  if (side === 'y1') return [[x1, b.y1 + push, z0], [x0, b.y1 + push, z0], [x0, b.y1 + push, z1], [x1, b.y1 + push, z1]];
+  return [[x0, b.y0 - push, z0], [x1, b.y0 - push, z0], [x1, b.y0 - push, z1], [x0, b.y0 - push, z1]];
+}
+
+function v3boxdraw(g, b){
+  var faces = [];
+  if (cam3.x > b.x1) faces.push([cam3.x - b.x1, 'x1']);
+  if (cam3.x < b.x0) faces.push([b.x0 - cam3.x, 'x0']);
+  if (cam3.y > b.y1) faces.push([cam3.y - b.y1, 'y1']);
+  if (cam3.y < b.y0) faces.push([b.y0 - cam3.y, 'y0']);
+  if (!faces.length) return;                       // 站在它肚子里，不画
+  faces.sort(function(p, q){ return q[0] - p[0]; });
+  var nearSide = faces[faces.length - 1][1], nearD = faces[faces.length - 1][0];
+  for (var i = 0; i < faces.length; i++){
+    var side = faces[i][1], fd = faces[i][0], pts;
+    var lit = side === 'y1' ? 1.0 : (side === 'y0' ? 0.88 : 0.94);    // 假光源：南边窗子照进来
+    if (side === 'x1') pts = [[b.x1, b.y0, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [b.x1, b.y0, b.z1]];
+    else if (side === 'x0') pts = [[b.x0, b.y1, b.z0], [b.x0, b.y0, b.z0], [b.x0, b.y0, b.z1], [b.x0, b.y1, b.z1]];
+    else if (side === 'y1') pts = [[b.x1, b.y1, b.z0], [b.x0, b.y1, b.z0], [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1]];
+    else pts = [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1]];
+    v3poly(g, pts, v3shade(b.col, lit * v3fog(fd)), b.a, 'rgba(46,28,12,.26)', 1.1);
+  }
+  if (cam3.z > b.z1 + 1 && v3fog(nearD) > 0.4){    // 顶面（眼睛比它高才看得见）
+    v3poly(g, [[b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1]],
+      v3shade(b.col, 1.16 * v3fog(nearD)), b.a, 'rgba(46,28,12,.22)', 1.1);
+  }
+  if (b.det === 'wall'){                           // 墙面质感：踢脚线 + 上下暗角 + 竖纹壁纸
+    var nx = nearSide === 'x1' ? b.x1 - 2.4 : (nearSide === 'x0' ? b.x0 + 2.4 : 0);
+    var ny = nearSide === 'y1' ? b.y1 - 2.4 : (nearSide === 'y0' ? b.y0 + 2.4 : 0);
+    var horiz = (nearSide === 'x1' || nearSide === 'x0');
+    var a1 = horiz ? b.y0 : b.x0, a2 = horiz ? b.y1 : b.x1, k, k2, sq;
+    for (k = a1 + 78; k < a2 - 24; k += 78){           // 78 一格，一条条竖纹把墙面撑起来
+      k2 = Math.min(k + 6, a2 - 6);
+      sq = horiz ? [[nx, k, 4], [nx, k2, 4], [nx, k2, b.z1 - 4], [nx, k, b.z1 - 4]]
+                 : [[k, ny, 4], [k2, ny, 4], [k2, ny, b.z1 - 4], [k, ny, b.z1 - 4]];
+      if (nearSide === 'x0' || nearSide === 'y0') sq = sq.reverse();
+      v3poly(g, sq, 'rgba(96,60,32,.15)', 1);
+    }
+    v3poly(g, v3sideQuad(b, nearSide, 0, 0, 15, -1.2), 'rgba(60,36,18,.62)', 1);
+    v3poly(g, v3sideQuad(b, nearSide, 0, 15, 24, -1.2), 'rgba(24,12,4,.30)', 1);
+    v3poly(g, v3sideQuad(b, nearSide, 0, 24, 78, -1.2), 'rgba(24,12,4,.13)', 1);
+    v3poly(g, v3sideQuad(b, nearSide, 0, b.z1 - 46, b.z1 - 14, -1.2), 'rgba(24,12,4,.15)', 1);
+    v3poly(g, v3sideQuad(b, nearSide, 0, b.z1 - 12, b.z1 - 4, -1.2), 'rgba(255,238,208,.34)', 1);
+  }
+  if (b.det === 'tv'){                             // 电视屏幕亮着
+    var q = v3sideQuad(b, nearSide, 12, b.z0 + (b.z1 - b.z0) * 0.18, b.z1 - 8, 0.35);
+    v3poly(g, q, state.tvOn ? '#63d0ea' : '#1a2024', 0.95);
+  } else if (b.det === 'lamp'){                     // 灯罩底下亮着
+    v3poly(g, [[b.x0 + 4, b.y0 + 4, b.z0 - 0.4], [b.x1 - 4, b.y0 + 4, b.z0 - 0.4],
+      [b.x1 - 4, b.y1 - 4, b.z0 - 0.4], [b.x0 + 4, b.y1 - 4, b.z0 - 0.4]], '#ffe2a8', 0.95);
+  } else if (b.det === 'bowl'){                    // 猫碗里的水面
+    v3poly(g, [[b.x0 + 8, b.y0 + 6, b.z1 + 0.4], [b.x1 - 8, b.y0 + 6, b.z1 + 0.4],
+      [b.x1 - 8, b.y1 - 6, b.z1 + 0.4], [b.x0 + 8, b.y1 - 6, b.z1 + 0.4]], '#2f4a52', 0.8);
+  }
+}
+
+// 人物 / 门窗 / 树：当成立着的画，按透视缩放贴上去
+// 视点→某个点之间有没有墙挡着（挡着就不画，别让墙后面的东西透出来）
+function v3blocked(tx, ty, tz, walls){
+  if (!walls || !walls.length) return false;
+  var dx = tx - cam3.x, dy = ty - cam3.y, dz = (tz || 0) - cam3.z, t, t0, t1, ta, tb, w;
+  for (var i = 0; i < walls.length; i++){
+    w = walls[i];
+    if (Math.abs(dx) < 1e-4){ if (cam3.x < w.x0 || cam3.x > w.x1) continue; t0 = -1e9; t1 = 1e9; }
+    else { ta = (w.x0 - cam3.x) / dx; tb = (w.x1 - cam3.x) / dx; t0 = Math.min(ta, tb); t1 = Math.max(ta, tb); }
+    if (Math.abs(dy) < 1e-4){ if (cam3.y < w.y0 || cam3.y > w.y1) continue; ta = -1e9; tb = 1e9; }
+    else { ta = (w.y0 - cam3.y) / dy; tb = (w.y1 - cam3.y) / dy; ta = Math.min(ta, tb); tb = Math.max(ta, tb); }
+    if (ta > t0) t0 = ta;
+    if (tb < t1) t1 = tb;
+    if (t0 > t1 || t1 < 0.02) continue;
+    t = Math.max(t0, 0.02);
+    if (t > 0.94) continue;
+    if (cam3.z + dz * t > w.z1) continue;               // 从墙头上方越过去了
+    return true;
+  }
+  return false;
+}
+
+// 人物 / 门窗 / 树：当成立着的画，按透视缩放贴上去
+function v3bill(g, o){
+  var ax = o.x + (o.w || 0) / 2, ay = o.y + (o.h || 0) + 2;
+  if (o.kind === 'zombie' || o.kind === 'bandit'){ ax = o.x; ay = o.y + 26; }
+  var lift = BILL_LIFT[o.kind] || 0;
+  if (!WALLBOUND[o.kind]){
+    var dm = maps[cur], dd = v3build(dm);
+    if (v3blocked(ax, ay, lift + 26, dd.walls)) return;    // 墙后面的人不画
+  }
+  var p = v3p(ax, ay, lift);
+  if (!p) return;
+  if (p[2] > 46) return;
+  if (lift < 40 && o.w){                     // 脚下的一小圈影子
+    var rr = Math.max(10, o.w * 0.46), ring = [];
+    for (var qq = 0; qq < 10; qq++){
+      var aa = qq / 10 * Math.PI * 2;
+      ring.push([ax + Math.cos(aa) * rr, ay + Math.sin(aa) * rr * 0.5, 0.4]);
+    }
+    v3poly(g, ring, 'rgba(30,18,6,.20)');
+  }
+  g.save();
+  g.globalAlpha = Math.max(0.3, Math.min(1, 1 - Math.max(0, p[3] - 760) / 900));
+  g.translate(p[0], p[1]);
+  g.scale(p[2], p[2]);
+  g.translate(-ax, -ay);
+  drawObject(g, o, state.t);
+  g.restore();
+}
+
+// 猫的两只前爪 + 挥爪的爪光（第一人称“手”）
+function v3pawfx(g){
+  if (!state.started || state.over) return;
+  var bob = Math.sin(cat.anim * 1.1) * (cat.moving ? 3 : 1.4);
+  for (var side = 0; side < 2; side++){
+    var px = LW / 2 + (side ? 46 : -46), py = LH - 26 + bob + (side ? 4 : 0);
+    g.save();
+    g.globalAlpha = 0.2;
+    g.fillStyle = '#fff4e2';
+    g.beginPath(); g.ellipse(px, py, 30, 17, side ? -0.22 : 0.22, 0, 7); g.fill();
+    for (var tb = 0; tb < 3; tb++){
+      g.beginPath(); g.ellipse(px - 16 + tb * 16, py - 11, 8, 6, 0, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  if (state.swing <= 0) return;
+  var swP = 1 - state.swing / SWING_LEN;
+  g.save();
+  g.translate(LW * 0.64, LH * 0.8);
+  g.rotate(-0.55 + swP * 1.15);
+  g.globalAlpha = Math.max(0, 1 - swP) * 0.9;
+  g.strokeStyle = '#f8fdf6'; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, 132 + swP * 46, -0.45, 1.05); g.stroke();
+  g.globalAlpha = Math.max(0, 1 - swP) * 0.65;
+  g.strokeStyle = 'rgba(150,240,190,.95)'; g.lineWidth = 5;
+  g.beginPath(); g.arc(0, 0, 148 + swP * 50, -0.3, 0.9); g.stroke();
+  g.restore();
+}
+
+function v3scene(g, shk){
+  var m = maps[cur], i, j, o;
+  cam3.x = cat.x; cam3.y = cat.y;
+  cam3.z = V3.eye + (state.climb > 0 ? state.climb * 96 : 0)
+    + (state.hop > 0 ? Math.sin((1 - state.hop / 0.34) * Math.PI) * 9 : 0)
+    + Math.sin(cat.anim * 2.2) * (cat.moving ? 1.5 : 0.5);
+  cam3.cs = Math.cos(state.yaw); cam3.sn = Math.sin(state.yaw);
+
+  g.save();
+  g.translate((Math.random() - 0.5) * shk * 24, (Math.random() - 0.5) * shk * 16);
+
+  // 天 / 天花
+  if (m.floor === 'grass'){
+    var sky = g.createLinearGradient(0, -40, 0, V3.horizon + 30);
+    sky.addColorStop(0, '#8fbdd6'); sky.addColorStop(0.75, '#cfe3d8'); sky.addColorStop(1, '#e6efe2');
+    g.fillStyle = sky; g.fillRect(-40, -40, LW + 80, V3.horizon + 90);
+  } else {
+    var cg = g.createRadialGradient(LW / 2, V3.horizon - 90, 20, LW / 2, V3.horizon - 90, 430);
+    cg.addColorStop(0, '#6d5233'); cg.addColorStop(0.55, '#54402a'); cg.addColorStop(1, '#3b2a1a');
+    g.fillStyle = cg; g.fillRect(-40, -40, LW + 80, V3.horizon + 90);
+  }
+
+  // 地面
+  var fl = v3floors(m);
+  for (i = 0; i < fl.length; i++){
+    var r = fl[i];
+    v3poly(g, [[r[0], r[1], 0], [r[0] + r[2], r[1], 0], [r[0] + r[2], r[1] + r[3], 0], [r[0], r[1] + r[3], 0]], r[4]);
+  }
+  if (m.floor === 'wood' || m.floor === 'wood2'){       // 地板缝：给纵深一点提示
+    for (var py = 0; py < m.h; py += 46){
+      v3poly(g, [[0, py, 0.5], [m.w, py, 0.5], [m.w, py + 2, 0.5], [0, py + 2, 0.5]], 'rgba(120,80,40,.16)');
+    }
+    for (var py2 = 0; py2 < m.h; py2 += 46){            // 一块块深浅不同，地板不再是纯色
+      for (var pxx = 0; pxx < m.w; pxx += 208){
+        if (((py2 / 46 | 0) + (pxx / 208 | 0)) % 2) continue;
+        v3poly(g, [[pxx, py2 + 2, 0.6], [Math.min(m.w, pxx + 208), py2 + 2, 0.6],
+          [Math.min(m.w, pxx + 208), py2 + 44, 0.6], [pxx, py2 + 44, 0.6]], 'rgba(108,64,26,.055)');
+      }
+    }
+  }
+  if (m.floor !== 'grass'){                             // 灯下的暖色光池
+    var cx0 = m.w / 2, cy0 = m.h / 2, RAD = Math.min(m.w, m.h) * 0.42, kk;
+    for (kk = 0; kk < 2; kk++){
+      var rad2 = RAD * (1 - kk * 0.42), pl = [];
+      for (j = 0; j < 14; j++){
+        var an = j / 14 * Math.PI * 2;
+        pl.push([cx0 + Math.cos(an) * rad2, cy0 + Math.sin(an) * rad2, 0.9]);
+      }
+      v3poly(g, pl, kk ? 'rgba(255,206,138,.09)' : 'rgba(255,196,120,.07)');
+    }
+  }
+
+  // 收集可画的东西：方块 + 贴地的东西 + 立着的画，远的先画
+  var data = v3build(m), items = [];
+  for (i = 0; i < data.boxes.length; i++){          // 脚下的软阴影，东西才站得住
+    var bx = data.boxes[i];
+    if (bx.z0 > 0.6) continue;
+    var ex = bx.det === 'wall' ? 4 : 8;
+    v3poly(g, [[bx.x0 - ex, bx.y0 - ex / 2, 0.3], [bx.x1 + ex, bx.y0 - ex / 2, 0.3],
+      [bx.x1 + ex, bx.y1 + ex, 0.3], [bx.x0 - ex, bx.y1 + ex, 0.3]], 'rgba(38,22,8,.19)');
+  }
+  for (i = 0; i < data.boxes.length; i++) items.push({ d: v3depthBox(data.boxes[i]), b: data.boxes[i] });
+  for (i = 0; i < data.decals.length; i++){
+    var dc = data.decals[i];
+    items.push({ d: v3depth(dc.x + dc.w / 2, dc.y + dc.h / 2), p: dc });
+  }
+  for (i = 0; i < m.objects.length; i++){
+    o = m.objects[i];
+    if (!BILL_KINDS[o.kind]) continue;
+    items.push({ d: v3depth(o.x + (o.w || 0) / 2, o.y + (o.h || 0)), o: o });
+  }
+  var dyn = [];
+  if (state.zombie && cur === 'yard') dyn = dyn.concat(horde);
+  if (state.zombie && cur === 'house1') dyn = dyn.concat(indoorZ);
+  if (state.raid && cur === 'yard') dyn = dyn.concat(banditsYard);
+  if (state.raid && cur === 'house1') dyn = dyn.concat(banditsIn);
+  for (i = 0; i < dyn.length; i++){
+    o = dyn[i];
+    if (o.gone) continue;
+    items.push({ d: v3depth(o.x, o.y + 26), o: o });
+  }
+  items.sort(function(a2, b2){ return b2.d - a2.d; });
+  for (i = 0; i < items.length; i++){
+    var it = items[i];
+    if (it.b) v3boxdraw(g, it.b);
+    else if (it.p) v3poly(g, [[it.p.x, it.p.y, 1], [it.p.x + it.p.w, it.p.y, 1],
+      [it.p.x + it.p.w, it.p.y + it.p.h, 1], [it.p.x, it.p.y + it.p.h, 1]], it.p.col, 0.92);
+    else v3bill(g, it.o);
+  }
+
+  // 街上走的人
+  if (m.floor === 'grass' && typeof peds !== 'undefined'){
+    for (i = 0; i < peds.length; i++){
+      var pd = peds[i], pp = v3p(pd.x, pd.y + 16, 0);
+      if (!pp || pp[2] > 30) continue;
+      if (v3blocked(pd.x, pd.y + 16, 24, data.walls)) continue;
+      g.save();
+      g.translate(pp[0], pp[1]);
+      g.scale(pp[2] * pd.s, pp[2] * pd.s);
+      g.translate(-pd.x, -(pd.y + 16));
+      drawPed(g, pd, state.t);
+      g.restore();
+    }
+  }
+
+  // 蝴蝶 / 小鸟
+  if (m.floor === 'grass'){
+    for (i = 0; i < butterflies.length; i++){
+      var bf = butterflies[i], bp = v3p(bf.x, bf.y, 26);
+      if (!bp || bp[2] > 16) continue;
+      var ff = Math.sin(state.t * 14 + i) * 0.6, bs = Math.min(9, bp[2]);
+      g.save(); g.translate(bp[0], bp[1]); g.scale(bs, bs);
+      g.fillStyle = ['#f7d06b', '#f2a0b5', '#fbf3e3'][i % 3];
+      g.beginPath(); g.ellipse(-4, 0, 6, 3.4, ff, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(4, 0, 6, 3.4, -ff, 0, 7); g.fill();
+      g.restore();
+    }
+  }
+
+  g.restore();   // 结束抖动
+
+  // —— 屏幕层的特效 ——
+  v3pawfx(g);
+
+  // 结束时猫头顶的小星星（跟着猫的位置走）
+  if (state.over){
+    var sp2 = v3p(cat.x, cat.y, 62);
+    if (sp2){
+      for (i = 0; i < 3; i++){
+        var an = state.t * 2.8 + i * 2.094;
+        g.save();
+        g.globalAlpha = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(state.t * 5 + i));
+        g.fillStyle = '#ffd76a';
+        g.font = 'bold 16px "Microsoft YaHei",sans-serif';
+        g.textAlign = 'center';
+        g.fillText('✦', sp2[0] + Math.cos(an) * 26, sp2[1] + Math.sin(an) * 10);
+        g.restore();
+      }
+    }
+  }
+
+  // 掉血 / 回血浮字
+  for (i = 0; i < state.hits.length; i++){
+    var hf = state.hits[i], hp2 = hf.t / hf.life, pp2 = v3p(hf.x, hf.y, 50);
+    if (!pp2) continue;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - hp2 * hp2);
+    g.font = 'bold ' + (hf.bad ? 18 : 16) + 'px "Microsoft YaHei",sans-serif';
+    g.textAlign = 'center';
+    g.lineWidth = 3.2;
+    g.strokeStyle = 'rgba(255,250,240,.95)';
+    g.strokeText(hf.txt, pp2[0], pp2[1] - hp2 * 34);
+    g.fillStyle = hf.bad ? '#e3412c' : '#2b9a60';
+    g.fillText(hf.txt, pp2[0], pp2[1] - hp2 * 34);
+    g.restore();
+  }
+
+  // 气泡
+  for (i = 0; i < bubbles.length; i++){
+    var bu = bubbles[i], bp2 = v3p(bu.x, bu.y, 56);
+    if (!bp2) continue;
+    var al2 = clamp(bu.t < 0.2 ? bu.t / 0.2 : (bu.t > bu.life - 0.5 ? (bu.life - bu.t) / 0.5 : 1), 0, 1);
+    g.save();
+    g.globalAlpha = al2;
+    g.font = 'bold 13px "Microsoft YaHei",sans-serif';
+    var tw = g.measureText(bu.txt).width, bwid = tw + 22;
+    g.fillStyle = 'rgba(255,252,245,.97)';
+    rr(g, bp2[0] - bwid / 2, bp2[1] - 34, bwid, 28, 12); g.fill();
+    g.strokeStyle = 'rgba(200,165,120,.9)'; g.lineWidth = 1.5;
+    rr(g, bp2[0] - bwid / 2, bp2[1] - 34, bwid, 28, 12); g.stroke();
+    g.beginPath();
+    g.moveTo(bp2[0] - 5, bp2[1] - 7); g.lineTo(bp2[0] + 1, bp2[1] + 1); g.lineTo(bp2[0] + 6, bp2[1] - 7);
+    g.closePath(); g.fillStyle = 'rgba(255,252,245,.97)'; g.fill();
+    g.fillStyle = bu.color;
+    g.textAlign = 'center';
+    g.fillText(bu.txt, bp2[0], bp2[1] - 15);
+    g.textAlign = 'left';
+    g.restore();
+  }
+
+  // 攀爬中：屏幕边缘给一点“往上爬”的提示
+  if (state.climb > 0){
+    g.save();
+    g.globalAlpha = 0.32 + 0.2 * Math.sin(state.t * 6);
+    g.strokeStyle = '#f7e6c4'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(LW - 120, LH - 150); g.lineTo(LW - 120, LH - 300); g.stroke();
+    g.beginPath(); g.moveTo(LW - 120, LH - 300); g.lineTo(LW - 134, LH - 280); g.stroke();
+    g.beginPath(); g.moveTo(LW - 120, LH - 300); g.lineTo(LW - 106, LH - 280); g.stroke();
+    g.restore();
+  }
+}
+
+
+// ============================================================
 // 12. 主绘制
 // ============================================================
 function draw(){
@@ -4507,6 +5183,10 @@ function draw(){
   g.save();
   g.beginPath(); g.rect(0, 0, LW, LH); g.clip();
   var shk = state.shake > 0 ? state.shake : 0;
+  if (state.v3){
+    v3scene(g, shk);
+    g.restore();
+  } else {
   g.translate(-cam.x + (Math.random() - 0.5) * shk * 18, -cam.y + (Math.random() - 0.5) * shk * 18);
 
   drawFloor();
@@ -4663,6 +5343,7 @@ function draw(){
   }
 
   g.restore();
+  }
 
   // 暗角
   var vg = g.createRadialGradient(LW / 2, LH / 2, LH * 0.35, LW / 2, LH / 2, LH * 0.95);
@@ -4721,6 +5402,7 @@ requestAnimationFrame(loop);
 setBars(); setFound();
 elMname.textContent = maps[cur].name;
 cat.x = maps.house1.spawn.x; cat.y = maps.house1.spawn.y;
+state.yaw = -Math.PI / 2;                       // 开局先朝屋里看（别一上来就对着电视墙）
 cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps[cur].w - LW));
 cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps[cur].h - LH));
 
@@ -4729,11 +5411,12 @@ state.fade = 1;
 
 // 调试 / 直跳入口（不在界面上出现，方便玩家或测试直接去某个场景）
 window.__cat = {
-  jump: function(m2, x, y){
+  jump: function(m2, x, y, yw){
     if (!maps[m2]) return 'no map';
     cur = m2;
     if (x == null || y == null){ cat.x = maps[m2].spawn.x; cat.y = maps[m2].spawn.y; }
     else { cat.x = x; cat.y = y; }
+    if (yw != null) state.yaw = yw;
     cam.x = clamp(cat.x - LW / 2, 0, Math.max(0, maps[cur].w - LW));
     cam.y = clamp(cat.y - LH / 2, 0, Math.max(0, maps[cur].h - LH));
     setMapLabel();
@@ -4748,6 +5431,8 @@ window.__cat = {
   raid: function(on){ if (on === false) endRaid(); else beginRaid(); return this.info(); },
   banditsY: banditsYard, banditsI: banditsIn,
   swing: function(){ return catSwing(); },
+  view: function(on){ if (on === undefined) return state.v3; if (on !== state.v3) toggleView(); return state.v3; },
+  yaw: function(v){ if (v != null) state.yaw = v; return Math.round(state.yaw * 100) / 100; },
   granDown: function(){ downGrandma(); return state.grandmaDown; },
   granUp: function(){ restoreGrandma(true); return state.grandmaDown; },
   knock: function(){ return Math.round(state.zombieKnock * 10) / 10; },
@@ -4768,7 +5453,8 @@ window.__cat = {
       live: liveCount(), raid: state.raid, bdown: state.banditDown,
       byard: banditsYard.filter(function(z){ return !z.gone; }).length,
       bin: banditsIn.filter(function(z){ return !z.gone; }).length,
-      blive: liveBandits(), hp: hpNow(), over: state.over };
+      blive: liveBandits(), hp: hpNow(), over: state.over,
+      v3: state.v3, yaw: Math.round(state.yaw * 100) / 100 };
   },
   mute: function(on){ if (master) master.gain.value = on ? 0 : 0.34; return !!on; },
   hp: function(){ return { hp: hpNow(), over: state.over, invuln: Math.round(state.invuln * 100) / 100 }; },
